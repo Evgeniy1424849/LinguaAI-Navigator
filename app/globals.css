@@ -1,0 +1,96 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-display: "Unbounded", "Inter", system-ui, sans-serif;
+  --background: 240 20% 99%;
+  --foreground: 240 25% 8%;
+  --card: 0 0% 100%;
+  --card-foreground: 240 25% 8%;
+  --muted: 240 15% 95%;
+  --muted-foreground: 240 6% 42%;
+  --border: 240 12% 90%;
+  --primary: 246 80% 58%;
+  --primary-foreground: 0 0% 100%;
+  --accent: 322 80% 58%;
+  --accent-foreground: 0 0% 100%;
+  --glow: 246 90% 66%;
+  color-scheme: light;
+}
+.dark {
+  --background: 240 30% 4%;
+  --foreground: 240 10% 96%;
+  --card: 240 24% 8%;
+  --card-foreground: 240 10% 96%;
+  --muted: 240 18% 12%;
+  --muted-foreground: 240 8% 64%;
+  --border: 240 16% 16%;
+  --primary: 246 90% 68%;
+  --primary-foreground: 240 30% 6%;
+  --accent: 322 85% 66%;
+  --accent-foreground: 240 30% 6%;
+  color-scheme: dark;
+}
+
+* { @apply border-border; }
+html { scroll-behavior: smooth; }
+body {
+  @apply bg-background text-foreground antialiased;
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+}
+
+.font-display { font-family: var(--font-display); letter-spacing: -0.02em; }
+
+/* Ambient mesh gradient behind content */
+.mesh-bg {
+  background:
+    radial-gradient(60rem 40rem at 10% -10%, hsl(var(--primary) / .16), transparent 60%),
+    radial-gradient(50rem 30rem at 95% 10%, hsl(var(--accent) / .12), transparent 60%),
+    radial-gradient(40rem 30rem at 50% 110%, hsl(38 95% 55% / .08), transparent 60%);
+}
+.grid-bg {
+  background-image:
+    linear-gradient(to right, hsl(var(--foreground) / .045) 1px, transparent 1px),
+    linear-gradient(to bottom, hsl(var(--foreground) / .045) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at 50% 30%, black 30%, transparent 75%);
+}
+
+.glass {
+  @apply border bg-card/70 backdrop-blur-xl;
+  box-shadow: 0 1px 0 hsl(0 0% 100% / .5) inset, 0 20px 50px -24px hsl(var(--primary) / .25);
+}
+.dark .glass { box-shadow: 0 1px 0 hsl(0 0% 100% / .05) inset, 0 20px 60px -30px hsl(var(--primary) / .5); }
+
+.text-gradient {
+  background: linear-gradient(110deg, hsl(var(--primary)), hsl(var(--accent)) 55%, hsl(38 95% 55%));
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+/* Animated gradient ring for focused AI input */
+.ring-gradient { position: relative; }
+.ring-gradient::before {
+  content: ""; position: absolute; inset: -1.5px; border-radius: inherit; padding: 1.5px;
+  background: linear-gradient(90deg, hsl(var(--primary)), hsl(var(--accent)), hsl(38 95% 55%), hsl(var(--primary)));
+  background-size: 200% 100%; animation: shimmer 4s linear infinite;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude; pointer-events: none; opacity: .9;
+}
+
+/* 3D tilt card */
+.tilt { transform-style: preserve-3d; transition: transform .25s cubic-bezier(.2,.8,.2,1), box-shadow .25s; will-change: transform; }
+.tilt-inner { transform: translateZ(28px); }
+.tilt-shine {
+  background: radial-gradient(400px circle at var(--mx, 50%) var(--my, 50%), hsl(var(--primary) / .14), transparent 45%);
+}
+
+.scrollbar-thin { scrollbar-width: thin; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
