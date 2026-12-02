@@ -33,6 +33,7 @@ export default function AdminPage() {
   const [items, setItems] = useState<Item[]>([]);
   const [chats, setChats] = useState<AiChatLog[]>([]);
   const [q, setQ] = useState("");
+  const [confirmId, setConfirmId] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ id?: string; draft: Draft } | null>(null);
   const [authError, setAuthError] = useState("");
 
@@ -64,7 +65,7 @@ export default function AdminPage() {
   if (!token) return <Login error={authError} onLogin={(t) => { try { localStorage.setItem("lingua_admin", t); } catch {} setAuthError(""); setToken(t); }} />;
 
   async function remove(id: string) {
-    if (!confirm("Удалить карточку?")) return;
+    setConfirmId(null);
     await api(`/api/items/${id}`, { method: "DELETE" });
     refresh();
   }
@@ -154,7 +155,14 @@ export default function AdminPage() {
                       <td className="p-3 pr-5">
                         <div className="flex justify-end gap-1">
                           <button onClick={() => { const { id, created_at, ...draft } = i; setEditing({ id, draft }); }} className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Редактировать"><Pencil className="h-4 w-4" /></button>
-                          <button onClick={() => remove(i.id)} className="rounded-lg p-2 text-muted-foreground hover:bg-red-500/10 hover:text-red-500" aria-label="Удалить"><Trash2 className="h-4 w-4" /></button>
+                          {confirmId === i.id ? (
+                            <span className="flex items-center gap-1">
+                              <button onClick={() => remove(i.id)} className="rounded-lg bg-red-500 px-2.5 py-1 text-xs font-semibold text-white hover:bg-red-600">Удалить</button>
+                              <button onClick={() => setConfirmId(null)} className="rounded-lg px-2 py-1 text-xs text-muted-foreground hover:bg-muted">Отмена</button>
+                            </span>
+                          ) : (
+                            <button onClick={() => setConfirmId(i.id)} className="rounded-lg p-2 text-muted-foreground hover:bg-red-500/10 hover:text-red-500" aria-label="Удалить"><Trash2 className="h-4 w-4" /></button>
+                          )}
                         </div>
                       </td>
                     </tr>
