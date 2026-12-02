@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Bot, Loader2, MessageCircle, Send, Sparkles, X } from "lucide-react";
 import { Markdown } from "./markdown";
+import { Flag } from "./flag";
 import { LANGUAGE_META, type Item } from "@/lib/types";
 import { cn, formatKZT } from "@/lib/utils";
 
@@ -74,7 +75,7 @@ export function Assistant({ onOpen }: { onOpen: (i: Item) => void }) {
                     <div className="mt-3 space-y-2">
                       {m.items.map((it) => (
                         <button key={it.id} onClick={() => onOpen(it)} className="flex w-full items-center gap-3 rounded-xl border bg-card p-2.5 text-left transition hover:border-primary/50 hover:shadow">
-                          <span className="text-xl">{LANGUAGE_META[it.language].flag}</span>
+                          <Flag lang={it.language} className="text-xl" />
                           <span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold">{it.title}</span><span className="text-[11px] text-muted-foreground">{formatKZT(it.price)} · ★ {it.rating}</span></span>
                           <span className="text-xs font-medium text-primary">Открыть →</span>
                         </button>

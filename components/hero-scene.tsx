@@ -5,11 +5,15 @@ import { Float, Html, MeshDistortMaterial, Sparkles } from "@react-three/drei";
 import { useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { LANGUAGES, LANGUAGE_META, type Language } from "@/lib/types";
+import { Flag } from "./flag";
+
+export type Spotlight = Record<Language, { name: string; tag: string; price: string; rating: number } | null>;
 
 interface Props {
   active: Language | null;
   onSelect: (l: Language) => void;
   dark: boolean;
+  spotlight: Spotlight;
 }
 
 /** Dotted globe made of points distributed with a Fibonacci lattice. */
@@ -69,15 +73,17 @@ const ORBITS: Record<Language, { radius: number; tilt: number; speed: number; ph
   fr: { radius: 3.8, tilt: 0.15, speed: 0.19, phase: 4.2, size: 0.24 },
 };
 
-function LanguagePlanet({ lang, active, onSelect, dark }: { lang: Language; active: boolean; onSelect: (l: Language) => void; dark: boolean }) {
+function LanguagePlanet({ lang, active, onSelect, dark, info }: { lang: Language; active: boolean; onSelect: (l: Language) => void; dark: boolean; info: Spotlight[Language] }) {
   const group = useRef<THREE.Group>(null);
   const planet = useRef<THREE.Mesh>(null);
   const [hover, setHover] = useState(false);
   const o = ORBITS[lang];
   const color = LANGUAGE_META[lang].color;
 
-  useFrame(({ clock }, dt) => {
-    const t = clock.getElapsedTime() * o.speed + o.phase;
+  const angle = useRef(o.phase);
+  useFrame((_, dt) => {
+    if (!hover) angle.current += dt * o.speed; // satellite pauses while hovered so it's easy to read and click
+    const t = angle.current;
     if (planet.current) {
       planet.current.position.set(Math.cos(t) * o.radius, 0, Math.sin(t) * o.radius);
       const target = active || hover ? 1.45 : 1;
@@ -99,14 +105,32 @@ function LanguagePlanet({ lang, active, onSelect, dark }: { lang: Language; acti
         onPointerOut={() => { setHover(false); document.body.style.cursor = ""; }}
       >
         <sphereGeometry args={[o.size, 48, 48]} />
-        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={active ? 1.1 : 0.45} roughness={0.25} metalness={0.2} />
-        <Html center distanceFactor={7} position={[0, o.size + 0.38, 0]} zIndexRange={[10, 0]} style={{ pointerEvents: "none" }}>
-          <div
-            className={`whitespace-nowrap rounded-full border px-2.5 py-1 text-xs font-semibold backdrop-blur-md transition-all ${
-              active ? "scale-110 border-transparent bg-white text-slate-900 shadow-lg" : "border-white/30 bg-black/30 text-white"
-            }`}
-          >
-            {LANGUAGE_META[lang].flag} {LANGUAGE_META[lang].native}
+        {/* glass satellite tinted with the language colour */}
+        <meshPhysicalMaterial color={color} emissive={color} emissiveIntensity={active || hover ? 0.55 : 0.18}
+          roughness={0.05} metalness={0} transmission={0.6} thickness={0.6} clearcoat={1} clearcoatRoughness={0.1} transparent opacity={0.9} />
+        <Html center distanceFactor={7} zIndexRange={[20, 0]}>
+          <div className="relative flex flex-col items-center"
+            onPointerEnter={() => setHover(true)} onPointerLeave={() => setHover(false)}>
+            <button onClick={() => onSelect(lang)} aria-label={LANGUAGE_META[lang].label}
+              className={`grid h-12 w-12 place-items-center rounded-full border backdrop-blur-md transition-all duration-300 ${
+                active ? "scale-110 border-white/80 bg-white/30 shadow-[0_0_30px_rgba(255,255,255,.5)]" : "border-white/40 bg-white/10 hover:scale-110 hover:border-white/80"
+              }`}
+              style={{ boxShadow: `0 0 26px ${color}${active || hover ? "cc" : "66"}` }}>
+              <Flag lang={lang} className="text-[30px] ring-white/40" />
+            </button>
+            <span className={`mt-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-semibold backdrop-blur-md ${
+              active ? "bg-white text-slate-900" : dark ? "bg-black/40 text-white" : "bg-white/70 text-slate-800"}`}>
+              {LANGUAGE_META[lang].native}
+            </span>
+            {hover && info && (
+              <div className={`pointer-events-none absolute bottom-full mb-3 w-52 rounded-2xl border p-3 text-left shadow-2xl backdrop-blur-xl ${
+                dark ? "border-white/15 bg-slate-900/80 text-white" : "border-slate-200 bg-white/90 text-slate-900"}`}>
+                <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider opacity-60">Лучший репетитор</div>
+                <div className="text-sm font-semibold leading-tight">{info.name}</div>
+                <div className="mt-1 text-xs opacity-75">★ {info.rating} · {info.tag}</div>
+                <div className="mt-1 text-xs font-semibold" style={{ color }}>от {info.price}</div>
+              </div>
+            )}
           </div>
         </Html>
       </mesh>
@@ -127,7 +151,7 @@ function Rig() {
   return null;
 }
 
-export default function HeroScene({ active, onSelect, dark }: Props) {
+export default function HeroScene({ active, onSelect, dark, spotlight }: Props) {
   return (
     <Canvas camera={{ position: [0, 0.6, 8.2], fov: 45 }} dpr={[1, 1.8]} gl={{ antialias: true, alpha: true }}>
       <ambientLight intensity={dark ? 0.35 : 0.7} />
@@ -139,7 +163,7 @@ export default function HeroScene({ active, onSelect, dark }: Props) {
         <DottedGlobe dark={dark} />
       </Float>
       {LANGUAGES.map((l) => (
-        <LanguagePlanet key={l} lang={l} active={active === l} onSelect={onSelect} dark={dark} />
+        <LanguagePlanet key={l} lang={l} active={active === l} onSelect={onSelect} dark={dark} info={spotlight[l]} />
       ))}
       <Sparkles count={90} scale={[11, 7, 6]} size={2.2} speed={0.35} color={dark ? "#c4b5fd" : "#8b5cf6"} opacity={dark ? 0.8 : 0.5} />
       <Rig />

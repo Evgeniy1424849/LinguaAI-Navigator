@@ -2,10 +2,19 @@
 import dynamic from "next/dynamic";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
-import { ArrowRight, Loader2, Sparkles } from "lucide-react";
+import { Loader2, Sparkles, Star } from "lucide-react";
+import { Flag } from "./flag";
 import { ItemCard } from "./item-card";
 import { LANGUAGES, LANGUAGE_META, type Item, type Language, type Recommendation } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn, formatKZT } from "@/lib/utils";
+
+export type SearchScope = "all" | "tutor" | "course" | "club";
+const SCOPES: { id: SearchScope; label: string }[] = [
+  { id: "all", label: "Всё" },
+  { id: "tutor", label: "Репетиторы" },
+  { id: "course", label: "Курсы" },
+  { id: "club", label: "Клубы" },
+];
 
 const HeroScene = dynamic(() => import("./hero-scene"), {
   ssr: false,
@@ -21,20 +30,31 @@ const EXAMPLES = [
 
 interface SearchResult { chips: string[]; summary: string; results: Recommendation[]; engine: string }
 
-export function Hero({ lang, setLang, onOpen }: { lang: Language | null; setLang: (l: Language | null) => void; onOpen: (i: Item) => void }) {
+export function Hero({ items, lang, setLang, onOpen }: { items: Item[]; lang: Language | null; setLang: (l: Language | null) => void; onOpen: (i: Item) => void }) {
   const { resolvedTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<SearchResult | null>(null);
+  const [scope, setScope] = useState<SearchScope>("all");
+
+  // Best-rated tutor per language → shown as a hover card on each 3D planet.
+  const spotlight = Object.fromEntries(
+    LANGUAGES.map((l) => {
+      const pool = items.filter((i) => i.language === l);
+      const best = [...pool].sort((a, b) => Number(b.category === "tutor") - Number(a.category === "tutor") || b.rating - a.rating)[0];
+      return [l, best ? { name: best.title.split(" — ")[0], tag: best.tags[0], price: formatKZT(best.price), rating: best.rating } : null];
+    }),
+  ) as Record<Language, { name: string; tag: string; price: string; rating: number } | null>;
+  const preview = [...items].sort((a, b) => b.rating * Math.log(b.reviews_count + 1) - a.rating * Math.log(a.reviews_count + 1))[0];
   useEffect(() => setMounted(true), []);
 
   async function search(q = query) {
     if (q.trim().length < 2) return;
     setQuery(q); setLoading(true); setError(null);
     try {
-      const res = await fetch("/api/ai/search", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: q }) });
+      const res = await fetch("/api/ai/search", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ query: q, scope }) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Ошибка поиска");
       setResult(data);
@@ -51,11 +71,14 @@ export function Hero({ lang, setLang, onOpen }: { lang: Language | null; setLang
     <section className="relative overflow-hidden">
       <div className="mesh-bg pointer-events-none absolute inset-0" />
       <div className="grid-bg pointer-events-none absolute inset-0" />
+      <div aria-hidden className="pointer-events-none absolute -left-24 top-[38%] h-72 w-[38rem] rounded-full bg-[hsl(var(--primary)/.28)] blur-[120px] dark:bg-[hsl(var(--primary)/.35)]" />
+      <div aria-hidden className="pointer-events-none absolute right-[-6rem] top-10 h-[30rem] w-[30rem] rounded-full bg-[hsl(265_90%_60%/.22)] blur-[120px] dark:bg-[hsl(265_90%_60%/.35)]" />
+      <div aria-hidden className="pointer-events-none absolute right-[18%] top-[45%] h-64 w-64 rounded-full bg-[hsl(190_95%_55%/.18)] blur-[110px] dark:bg-[hsl(190_95%_55%/.25)]" />
       <div className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-6 px-4 pb-10 pt-8 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:pb-16 lg:pt-14">
         <div className="relative z-10 min-w-0 animate-fade-up">
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border bg-card/70 px-3 py-1 text-xs font-medium backdrop-blur">
             <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" /><span className="relative h-2 w-2 rounded-full bg-emerald-500" /></span>
-            ИИ-навигатор по 🇬🇧 🇪🇸 🇫🇷 курсам и репетиторам
+            ИИ-навигатор по <span className="inline-flex gap-0.5"><Flag lang="en" /><Flag lang="es" /><Flag lang="fr" /></span> курсам и репетиторам
           </div>
           <h1 className="font-display mb-5 text-[1.7rem] font-semibold leading-[1.12] sm:text-[2.6rem] lg:text-[2.9rem] xl:text-[3.2rem]">
             Найдите идеальный курс или репетитора <span className="text-gradient">за 30 секунд</span> с помощью ИИ
@@ -64,7 +87,17 @@ export function Hero({ lang, setLang, onOpen }: { lang: Language | null; setLang
             Опишите цель своими словами — навигатор проанализирует каталог и выдаст топ-3 варианта с честными плюсами и минусами.
           </p>
 
-          <form onSubmit={(e) => { e.preventDefault(); search(); }} className="ring-gradient glass mb-4 flex items-center gap-2 rounded-2xl p-2">
+          <div role="radiogroup" aria-label="Что ищем" className="mb-3 inline-flex rounded-xl border border-foreground/10 bg-card/50 p-1 backdrop-blur-md">
+            {SCOPES.map((sc) => (
+              <button key={sc.id} type="button" role="radio" aria-checked={scope === sc.id} onClick={() => setScope(sc.id)}
+                className={cn("rounded-lg px-3 py-1.5 text-xs font-semibold transition sm:px-4 sm:text-sm",
+                  scope === sc.id ? "bg-foreground text-background shadow" : "text-muted-foreground hover:text-foreground")}>
+                {sc.label}
+              </button>
+            ))}
+          </div>
+
+          <form onSubmit={(e) => { e.preventDefault(); search(); }} className="ring-gradient glass mb-4 flex items-center gap-2 rounded-2xl p-2 shadow-[0_0_60px_-20px_hsl(var(--primary)/.6)]">
             <Sparkles className="ml-2 h-5 w-5 shrink-0 text-primary" />
             <input
               value={query}
@@ -74,14 +107,14 @@ export function Hero({ lang, setLang, onOpen }: { lang: Language | null; setLang
               aria-label="Запрос к ИИ-навигатору"
             />
             <button disabled={loading || query.trim().length < 2}
-              className="inline-flex h-11 shrink-0 items-center gap-2 rounded-xl bg-[linear-gradient(110deg,hsl(var(--primary)),hsl(var(--accent)))] px-4 text-sm font-semibold text-white shadow-lg transition hover:brightness-110 disabled:opacity-60">
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
+              className="cta-gradient inline-flex h-11 shrink-0 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-white sm:px-5 disabled:cursor-not-allowed disabled:opacity-70">
+              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
               <span className="hidden sm:inline">Подобрать</span>
             </button>
           </form>
           <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
             {EXAMPLES.map((ex) => (
-              <button key={ex} onClick={() => search(ex)} className="shrink-0 rounded-full border bg-card/60 px-3 py-1.5 text-xs text-muted-foreground backdrop-blur transition hover:border-primary/40 hover:text-foreground">
+              <button key={ex} onClick={() => search(ex)} className="chip-glass shrink-0 rounded-full px-3 py-1.5 text-xs text-muted-foreground transition hover:text-foreground">
                 {ex}
               </button>
             ))}
@@ -96,10 +129,27 @@ export function Hero({ lang, setLang, onOpen }: { lang: Language | null; setLang
         </div>
 
         {/* 3D scene */}
-        <div className="relative h-[340px] min-w-0 sm:h-[440px] lg:h-[560px]">
+        <div className="relative flex min-w-0 flex-col">
+          <div className="relative h-[340px] sm:h-[420px] lg:h-[460px]">
           <div className="absolute inset-0 rounded-full bg-primary/10 blur-3xl" />
-          {mounted && <HeroScene active={lang} onSelect={(l) => setLang(lang === l ? null : l)} dark={resolvedTheme === "dark"} />}
-          <p className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap text-xs text-muted-foreground">Нажмите на планету, чтобы выбрать язык</p>
+          {mounted && <HeroScene active={lang} onSelect={(l) => setLang(lang === l ? null : l)} dark={resolvedTheme === "dark"} spotlight={spotlight} />}
+          <p className="pointer-events-none absolute right-2 top-2 hidden text-xs text-muted-foreground lg:block">Наведите на флаг · нажмите, чтобы выбрать язык</p>
+          </div>
+          {preview && (
+            <button onClick={() => onOpen(preview)}
+              className="glass relative z-30 -mt-6 hidden w-full max-w-[24rem] self-center rounded-2xl p-4 text-left transition hover:-translate-y-1 sm:block">
+              <div className="mb-2 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider">
+                <span className="flex items-center gap-1.5 whitespace-nowrap text-primary"><Sparkles className="h-3.5 w-3.5" />Пример выдачи ИИ</span>
+                <span className="whitespace-nowrap rounded-full bg-emerald-500/15 px-2 py-0.5 text-emerald-600 dark:text-emerald-400">98% совпадение</span>
+              </div>
+              <div className="mb-1 flex items-center gap-2 text-sm font-semibold"><Flag lang={preview.language} />{preview.title}</div>
+              <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
+                <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />{preview.rating} · {formatKZT(preview.price)}
+              </div>
+              <p className="text-xs leading-relaxed"><span className="font-semibold">💡 </span><span className="text-muted-foreground">{preview.ai_summary.pros}</span></p>
+              <p className="mt-1 text-xs leading-relaxed"><span className="font-semibold">⚠️ </span><span className="text-muted-foreground">{preview.ai_summary.cons}</span></p>
+            </button>
+          )}
         </div>
       </div>
 
@@ -113,7 +163,7 @@ export function Hero({ lang, setLang, onOpen }: { lang: Language | null; setLang
               <button key={l} onClick={() => { setLang(on ? null : l); document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth" }); }}
                 className={cn("glass group flex flex-col items-center gap-2 rounded-2xl p-3 text-center sm:flex-row sm:gap-3 sm:text-left transition hover:-translate-y-0.5 sm:p-4", on && "ring-2")}
                 style={on ? { ["--tw-ring-color" as string]: m.color } : undefined}>
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-2xl transition group-hover:scale-110 sm:h-12 sm:w-12" style={{ background: `${m.color}22` }}>{m.flag}</span>
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl transition group-hover:scale-110 sm:h-12 sm:w-12" style={{ background: `${m.color}22` }}><Flag lang={l} className="text-[24px] sm:text-[28px]" /></span>
                 <span className="min-w-0"><span className="block truncate text-xs font-semibold sm:text-base">{m.label}</span><span className="hidden text-xs text-muted-foreground sm:block">{m.native}</span></span>
               </button>
             );

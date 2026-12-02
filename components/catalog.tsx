@@ -2,6 +2,7 @@
 import { useMemo, useState } from "react";
 import { RotateCcw, Search, SlidersHorizontal } from "lucide-react";
 import { ItemCard } from "./item-card";
+import { Flag } from "./flag";
 import { applyFilters } from "@/lib/filters";
 import {
   CATEGORIES, CATEGORY_LABEL, GOALS, GOAL_LABEL, LANGUAGE_META, LEVELS, LEVEL_LABEL,
@@ -50,7 +51,7 @@ export function Catalog({ items, lang, onOpen }: { items: Item[]; lang: Language
         <div>
           <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-primary">Каталог</div>
           <h2 className="font-display text-2xl font-semibold sm:text-4xl">
-            {lang ? <>{LANGUAGE_META[lang].flag} {LANGUAGE_META[lang].label} язык</> : "Все языки"}
+            {lang ? <><Flag lang={lang} className="mr-2" />{LANGUAGE_META[lang].label} язык</> : "Все языки"}
           </h2>
         </div>
         <p className="text-sm text-muted-foreground">Найдено: <span className="font-semibold text-foreground">{filtered.length}</span> из {items.length}</p>

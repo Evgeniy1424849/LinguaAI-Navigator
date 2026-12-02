@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { json, parseBody, rateLimit } from "@/lib/api";
 import { searchInput } from "@/lib/schemas";
-import { describeIntent, parseIntent, rank } from "@/lib/navigator";
+import { describeIntent, parseIntent, rank, scopeItems } from "@/lib/navigator";
 import { NAVIGATOR_SYSTEM, catalogContext, chatJSON, hasOpenAI } from "@/lib/openai";
 import type { Recommendation } from "@/lib/types";
 
@@ -13,9 +13,9 @@ export async function POST(req: Request) {
   if (limited) return limited;
   const body = await parseBody(req, searchInput);
   if ("error" in body) return body.error;
-  const { query } = body.data;
+  const { query, scope } = body.data;
 
-  const items = await db.listItems();
+  const items = scopeItems(await db.listItems(), scope);
   const intent = parseIntent(query);
   let results: Recommendation[] = rank(items, intent, 3);
   let summary = `Подобрал ${results.length} варианта по вашему запросу.`;

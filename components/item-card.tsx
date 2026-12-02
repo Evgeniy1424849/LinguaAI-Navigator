@@ -1,6 +1,7 @@
 "use client";
 import { ArrowUpRight, Star } from "lucide-react";
 import { Tilt } from "./tilt";
+import { Flag } from "./flag";
 import { Badge } from "./ui/badge";
 import { CATEGORY_LABEL, LANGUAGE_META, PRICE_UNIT_LABEL, type Item } from "@/lib/types";
 import { cn, formatKZT } from "@/lib/utils";
@@ -13,7 +14,7 @@ export function ItemCard({ item, onOpen, reason, rank, compact }: { item: Item; 
         <div className="tilt-inner flex h-full flex-col">
           <div className="mb-3 flex items-start justify-between gap-3">
             <div className="flex items-center gap-2">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-xl" style={{ background: `${lang.color}1f` }}>{lang.flag}</span>
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style={{ background: `${lang.color}1f` }}><Flag lang={item.language} className="text-[22px]" /></span>
               <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
                 {CATEGORY_LABEL[item.category]}
                 <div className="normal-case tracking-normal">{item.level === "All" ? "Любой уровень" : item.level}</div>

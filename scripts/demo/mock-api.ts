@@ -1,7 +1,7 @@
 // In-browser stand-in for the Next.js API routes: same request/response shapes, local AI engine.
 import { buildSeed } from "@/lib/seed";
 import { applyFilters } from "@/lib/filters";
-import { describeIntent, localAnswer, localSummary, parseIntent, rank } from "@/lib/navigator";
+import { describeIntent, localAnswer, localSummary, parseIntent, rank, scopeItems } from "@/lib/navigator";
 import type { AiChatLog, Item } from "@/lib/types";
 
 const items: Item[] = buildSeed();
@@ -23,7 +23,7 @@ export function installMockApi() {
 
     if (p === "/api/ai/search") {
       const intent = parseIntent(body.query);
-      const results = rank(items, intent, 3);
+      const results = rank(scopeItems(items, body.scope), intent, 3);
       const summary = `Подобрал ${results.length} варианта по вашему запросу.`;
       log("search", body.query, summary, results.map((r) => r.item.id));
       return reply({ intent, chips: describeIntent(intent), summary, results, engine: "local" });

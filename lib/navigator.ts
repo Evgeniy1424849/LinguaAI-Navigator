@@ -64,7 +64,7 @@ export function parseIntent(raw: string): Intent {
 
 export function describeIntent(i: Intent): string[] {
   const chips: string[] = [];
-  if (i.language) chips.push(`${LANGUAGE_META[i.language].flag} ${LANGUAGE_META[i.language].label}`);
+  if (i.language) chips.push(LANGUAGE_META[i.language].label);
   if (i.level) chips.push(`Уровень ${i.level}`);
   i.goals.forEach((g) => chips.push(GOAL_LABEL[g]));
   if (i.category) chips.push(CATEGORY_LABEL[i.category]);
@@ -152,4 +152,12 @@ export function localSummary(description: string, tags: string[]): { pros: strin
     ? "Высокая нагрузка, нужен запас времени."
     : "Уточните расписание и наличие мест перед записью.";
   return { pros, cons };
+}
+
+/** Narrows the catalog by the segmented control above the search bar. */
+export function scopeItems(items: Item[], scope: "all" | "tutor" | "course" | "club" = "all"): Item[] {
+  if (scope === "tutor") return items.filter((i) => i.category === "tutor");
+  if (scope === "course") return items.filter((i) => i.category === "school" || i.category === "exam_prep");
+  if (scope === "club") return items.filter((i) => i.category === "club");
+  return items;
 }

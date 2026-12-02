@@ -1,6 +1,7 @@
 "use client";
 import { ArrowUpRight, Star } from "lucide-react";
 import { Modal } from "./ui/modal";
+import { Flag } from "./flag";
 import { Badge } from "./ui/badge";
 import { CATEGORY_LABEL, GOAL_LABEL, LANGUAGE_META, LEVEL_LABEL, PRICE_UNIT_LABEL, type Item } from "@/lib/types";
 import { formatKZT } from "@/lib/utils";
@@ -13,7 +14,7 @@ export function ItemModal({ item, onClose }: { item: Item | null; onClose: () =>
       <div className="absolute inset-x-0 top-0 h-32 rounded-t-3xl opacity-60" style={{ background: `linear-gradient(135deg, ${lang.color}55, transparent 70%)` }} />
       <div className="relative">
         <div className="mb-4 flex items-center gap-3">
-          <span className="grid h-14 w-14 place-items-center rounded-2xl bg-card text-3xl shadow-lg">{lang.flag}</span>
+          <span className="grid h-14 w-14 place-items-center rounded-2xl bg-card shadow-lg"><Flag lang={item.language} className="text-[30px]" /></span>
           <div>
             <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{lang.label} · {CATEGORY_LABEL[item.category]}</div>
             <h2 className="font-display text-xl font-semibold sm:text-2xl">{item.title}</h2>

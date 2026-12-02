@@ -23,7 +23,7 @@ export function HomeClient({ items }: { items: Item[] }) {
     <>
       <Header lang={lang} setLang={setLang} />
       <main>
-        <Hero lang={lang} setLang={setLang} onOpen={setOpen} />
+        <Hero items={items} lang={lang} setLang={setLang} onOpen={setOpen} />
 
         <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 lg:pt-24">
           <div className="grid gap-4 md:grid-cols-3">

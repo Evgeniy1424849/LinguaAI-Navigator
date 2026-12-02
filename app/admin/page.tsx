@@ -6,6 +6,7 @@ import {
   ArrowLeft, Bot, Database, LogOut, MessageSquare, Pencil, Plus, Search, Sparkles, Star, Trash2, Loader2, Lock,
 } from "lucide-react";
 import { Logo } from "@/components/header";
+import { Flag } from "@/components/flag";
 import { ThemeToggle } from "@/components/theme";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
@@ -96,7 +97,7 @@ export default function AdminPage() {
         {/* KPI */}
         <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Kpi icon={Database} label="Карточек в каталоге" value={stats?.items ?? "—"}
-            foot={stats ? LANGUAGES.map((l) => `${LANGUAGE_META[l].flag} ${stats.byLang[l]}`).join("  ") : ""} />
+            foot={stats ? LANGUAGES.map((l) => `${l.toUpperCase()} ${stats.byLang[l]}`).join(" · ") : ""} />
           <Kpi icon={Star} label="Средний рейтинг" value={stats?.avgRating ?? "—"} foot={stats ? `${formatNum(stats.reviews)} отзывов` : ""} />
           <Kpi icon={MessageSquare} label="Запросов к ИИ" value={stats?.chats ?? "—"} foot="поиск + чат" />
           <Kpi icon={Bot} label="ИИ-движок" value={stats?.aiEngine === "openai" ? "OpenAI" : "Local"} foot={stats?.aiEngine === "openai" ? "gpt-4o-mini" : "добавьте OPENAI_API_KEY"} />
@@ -145,7 +146,7 @@ export default function AdminPage() {
                 <tbody>
                   {visible.map((i) => (
                     <tr key={i.id} className="border-b last:border-0 hover:bg-muted/30">
-                      <td className="p-3 pl-5"><div className="flex items-center gap-3"><span className="text-xl">{LANGUAGE_META[i.language].flag}</span><span className="font-medium">{i.title}</span></div></td>
+                      <td className="p-3 pl-5"><div className="flex items-center gap-3"><Flag lang={i.language} className="text-xl" /><span className="font-medium">{i.title}</span></div></td>
                       <td className="p-3 text-muted-foreground">{CATEGORY_LABEL[i.category]}</td>
                       <td className="p-3"><span className="rounded-md bg-muted px-2 py-0.5 text-xs">{i.level}</span></td>
                       <td className="p-3 tabular-nums">{formatKZT(i.price)}</td>
@@ -176,7 +177,7 @@ export default function AdminPage() {
                 <p className="line-clamp-2 text-xs text-muted-foreground">{c.ai_response.replace(/\*\*/g, "")}</p>
                 {c.item_ids.length > 0 && (
                   <div className="mt-2 flex flex-wrap gap-1.5">
-                    {c.item_ids.map((id) => { const it = items.find((x) => x.id === id); return it ? <span key={id} className="rounded-md bg-muted px-2 py-0.5 text-[11px]">{LANGUAGE_META[it.language].flag} {it.title}</span> : null; })}
+                    {c.item_ids.map((id) => { const it = items.find((x) => x.id === id); return it ? <span key={id} className="rounded-md bg-muted px-2 py-0.5 text-[11px]"><Flag lang={it.language} className="mr-1" />{it.title}</span> : null; })}
                   </div>
                 )}
               </div>
@@ -266,7 +267,7 @@ function ItemEditor({ initial, isNew, onClose, onSave, api }: {
       <h2 className="font-display mb-5 text-xl font-semibold">{isNew ? "Новая карточка" : "Редактирование"}</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         <L label="Название / имя" className="sm:col-span-2"><input className={field} value={d.title} onChange={(e) => set("title", e.target.value)} /></L>
-        <L label="Язык"><select className={field} value={d.language} onChange={(e) => set("language", e.target.value as Draft["language"])}>{LANGUAGES.map((l) => <option key={l} value={l}>{LANGUAGE_META[l].flag} {LANGUAGE_META[l].label}</option>)}</select></L>
+        <L label="Язык"><select className={field} value={d.language} onChange={(e) => set("language", e.target.value as Draft["language"])}>{LANGUAGES.map((l) => <option key={l} value={l}>{LANGUAGE_META[l].label}</option>)}</select></L>
         <L label="Тип"><select className={field} value={d.category} onChange={(e) => set("category", e.target.value as Draft["category"])}>{CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>)}</select></L>
         <L label="Уровень"><select className={field} value={d.level} onChange={(e) => set("level", e.target.value as Draft["level"])}>{LEVELS.map((l) => <option key={l}>{l}</option>)}</select></L>
         <div className="grid grid-cols-[1fr_110px] gap-2">

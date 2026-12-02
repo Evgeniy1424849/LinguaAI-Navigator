@@ -27,7 +27,10 @@ export const filtersQuery = z.object({
   sort: z.enum(["rating", "price_asc", "price_desc", "new"]).optional(),
 });
 
-export const searchInput = z.object({ query: z.string().trim().min(2).max(500) });
+export const searchInput = z.object({
+  query: z.string().trim().min(2).max(500),
+  scope: z.enum(["all", "tutor", "course", "club"]).default("all"),
+});
 
 export const chatInput = z.object({
   messages: z
