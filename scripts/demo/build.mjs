@@ -11,10 +11,10 @@ const shim = path.join(root, "scripts/demo/shims.tsx");
 
 await build({
   entryPoints: [path.join(root, "scripts/demo/entry.tsx")],
-  bundle: true, minify: true, format: "iife", target: "es2020", jsx: "automatic",
+  bundle: true, minify: true, charset: "ascii", format: "iife", target: "es2020", jsx: "automatic",
   outfile: path.join(out, "app.js"),
-  define: { "process.env.NODE_ENV": '"production"' },
-  alias: { "@": root, "next/link": shim },
+  define: { "process.env.NODE_ENV": '"production"', "process.env.NEXT_PUBLIC_DEMO": '"1"' },
+  alias: { "@": root, "next/link": shim, "next/navigation": path.join(root, "scripts/demo/navigation.ts") },
   plugins: [{
     name: "next-dynamic",
     setup(b) {
@@ -27,7 +27,8 @@ await build({
 
 execSync(`npx tailwindcss -i app/globals.css -o demo-dist/app.css --minify`, { cwd: root, stdio: "inherit" });
 
-writeFileSync(path.join(out, "index.html"), `<title>LinguaAI Navigator</title>
+writeFileSync(path.join(out, "index.html"), `<meta charset="utf-8">
+<title>LinguaAI Navigator</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Unbounded:wght@500;600;700&display=swap">

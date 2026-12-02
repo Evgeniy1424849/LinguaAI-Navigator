@@ -22,12 +22,25 @@ npm run dev                  # http://localhost:3000
 | Каталог с мгновенными клиентскими фильтрами (тип, уровень, цель, цена, поиск, сортировка) | `components/catalog.tsx` |
 | Карточки с 3D-наклоном, AI-плюсы/минусы, модалка «Подробнее» | `components/item-card.tsx`, `item-modal.tsx` |
 | ИИ-консультант (виджет-чат со ссылками на карточки) | `components/assistant.tsx`, `POST /api/ai/chat` |
-| Кабинет `/admin`: KPI, CRUD карточек, генерация AI-выжимки, логи запросов к ИИ | `app/admin/page.tsx` |
+| Форма «Записаться» → заявки в кабинете + уведомление в Telegram | `components/lead-form.tsx`, `POST /api/leads` |
+| Страницы курсов `/catalog/<slug>` и языков `/learn/english` (SEO, Schema.org, FAQ) | `app/catalog/[slug]`, `app/learn/[language]` |
+| `sitemap.xml`, `robots.txt`, превью для соцсетей (OG-картинки с кириллицей) | `app/sitemap.ts`, `app/robots.ts`, `lib/og.tsx` |
+| Кабинет `/admin`: KPI, CRUD карточек, заявки со статусами, генерация AI-выжимки, логи ИИ | `app/admin/page.tsx` |
 | Светлая/тёмная тема, мобильная вёрстка | `app/globals.css`, `components/theme.tsx` |
+
+## Переменные окружения
+Все перечислены в `.env.example`: `NEXT_PUBLIC_SITE_URL` (для SEO), `OPENAI_API_KEY`, `ADMIN_TOKEN`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`. Все необязательные.
+
+## Демо без сервера
+`npm run build:demo` собирает статическую версию в `demo-dist/` (API и ИИ работают в браузере).
 
 ## Backend
 
-- **Слой данных** `lib/db.ts` — репозиторий над `data/db.json` (создаётся и наполняется 24 демо-карточками при первом запуске, атомарная запись). Заменяется на Supabase без изменений в роутах; схема — `supabase/schema.sql` (индексы, GIN, RLS).
+- **Слой данных** `lib/db.ts` поверх двух хранилищ (`lib/store/`):
+  - без настроек — `data/db.json` (атомарная запись);
+  - с `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` — Supabase через REST, без SDK. Перед этим выполните `supabase/schema.sql` в SQL Editor.
+  - Пустой каталог в обоих случаях автоматически заполняется 24 демо-карточками.
+- **Заявки**: `POST /api/leads` — валидация, лимит 5/мин, скрытое поле-ловушка для ботов, уведомление в Telegram (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`).
 - **Валидация** — zod (`lib/schemas.ts`), единый формат ошибок `{ error, details }`.
 - **Защита** — запись только с заголовком `x-admin-token` (`ADMIN_TOKEN`, по умолчанию `admin`); rate-limit 20 запросов/мин на IP для ИИ-эндпоинтов.
 
@@ -41,6 +54,8 @@ npm run dev                  # http://localhost:3000
 | POST | `/api/ai/search` `{ query }` | Топ-3 + распознанный интент |
 | POST | `/api/ai/chat` `{ messages }` | Ответ консультанта + рекомендованные карточки |
 | POST | `/api/ai/summary` `{ title, description, tags }` | Генерация «Плюсы / Минусы» (admin) |
+| POST | `/api/leads` `{ item_id, name, contact, preferred_time?, message? }` | Заявка на запись |
+| GET / PATCH | `/api/admin/leads`, `/api/admin/leads/:id` `{ status }` | Заявки и их статусы (admin) |
 | GET | `/api/admin/stats`, `/api/admin/chats` | Аналитика и логи `ai_chats` (admin) |
 | GET | `/api/health` | Статус и активный ИИ-движок |
 

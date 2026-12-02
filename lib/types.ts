@@ -15,6 +15,7 @@ export interface AiSummary {
 
 export interface Item {
   id: string;
+  slug: string; // URL-friendly, unique: /catalog/<slug>
   title: string;
   language: Language;
   category: Category;
@@ -48,6 +49,28 @@ export interface AiChatLog {
   ai_response: string;
   item_ids: string[];
   engine: "openai" | "local";
+  created_at: string;
+}
+
+export const LEAD_STATUSES = ["new", "contacted", "enrolled", "rejected"] as const;
+export type LeadStatus = (typeof LEAD_STATUSES)[number];
+export const LEAD_STATUS_LABEL: Record<LeadStatus, string> = {
+  new: "Новая",
+  contacted: "Связались",
+  enrolled: "Записан",
+  rejected: "Отказ",
+};
+
+/** Enrollment request sent from the "Записаться" form. */
+export interface Lead {
+  id: string;
+  item_id: string;
+  item_title: string;
+  name: string;
+  contact: string; // phone, Telegram or email
+  preferred_time: string;
+  message: string;
+  status: LeadStatus;
   created_at: string;
 }
 
@@ -90,4 +113,19 @@ export const PRICE_UNIT_LABEL: Record<Item["price_unit"], string> = {
   lesson: "/ урок",
   month: "/ мес",
   course: "/ курс",
+};
+
+/** URL segment for language landing pages: /learn/english */
+export const LANGUAGE_SLUG: Record<Language, string> = { en: "english", es: "spanish", fr: "french" };
+export const languageFromSlug = (slug: string) =>
+  (Object.entries(LANGUAGE_SLUG).find(([, v]) => v === slug)?.[0] as Language | undefined) ?? null;
+
+export const SITE_NAME = "LinguaAI Navigator";
+export const siteUrl = () => (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+
+export const CATEGORY_PLURAL: Record<Category, string> = {
+  tutor: "Репетиторы",
+  school: "Онлайн-школы",
+  club: "Разговорные клубы",
+  exam_prep: "Интенсивы к экзаменам",
 };

@@ -2,10 +2,12 @@
 import { buildSeed } from "@/lib/seed";
 import { applyFilters } from "@/lib/filters";
 import { describeIntent, localAnswer, localSummary, parseIntent, rank, scopeItems } from "@/lib/navigator";
-import type { AiChatLog, Item } from "@/lib/types";
+import type { AiChatLog, Item, Lead } from "@/lib/types";
+import { uniqueSlug } from "@/lib/slug";
 
 const items: Item[] = buildSeed();
 const chats: AiChatLog[] = [];
+const leads: Lead[] = [];
 const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
 const reply = (data: unknown, status = 200) =>
   new Promise<Response>((r) => setTimeout(() => r(new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } })), 350));
@@ -40,19 +42,38 @@ export function installMockApi() {
       const byLang: Record<string, number> = { en: 0, es: 0, fr: 0 };
       items.forEach((i) => byLang[i.language]++);
       return reply({
-        items: items.length, chats: chats.length, byLang, aiEngine: "local",
+        items: items.length, chats: chats.length, byLang, aiEngine: "local", storage: "demo",
+        leads: leads.length, newLeads: leads.filter((l) => l.status === "new").length,
         avgRating: Math.round((items.reduce((s, i) => s + i.rating, 0) / (items.length || 1)) * 100) / 100,
         reviews: items.reduce((s, i) => s + i.reviews_count, 0),
       });
     }
     if (p === "/api/admin/chats") return reply({ chats });
+    if (p === "/api/admin/leads") return reply({ leads });
+    if (p === "/api/leads" && method === "POST") {
+      const item = items.find((i) => i.id === body.item_id);
+      if (!item) return reply({ error: "Курс не найден" }, 404);
+      if (String(body.name || "").trim().length < 2) return reply({ error: "Укажите имя" }, 422);
+      if (String(body.contact || "").trim().length < 5) return reply({ error: "Укажите телефон, Telegram или email" }, 422);
+      const lead: Lead = { id: uid(), item_id: item.id, item_title: item.title, name: body.name, contact: body.contact,
+        preferred_time: body.preferred_time || "", message: body.message || "", status: "new", created_at: new Date().toISOString() };
+      leads.unshift(lead);
+      return reply({ ok: true, id: lead.id }, 201);
+    }
+    const lm = p.match(/^\/api\/admin\/leads\/(.+)$/);
+    if (lm && method === "PATCH") {
+      const lead = leads.find((l) => l.id === lm[1]);
+      if (!lead) return reply({ error: "Not found" }, 404);
+      lead.status = body.status;
+      return reply({ lead });
+    }
     if (p === "/api/items" && method === "GET") {
       const f = Object.fromEntries(url.searchParams) as any;
       const list = applyFilters(items, { ...f, maxPrice: f.maxPrice ? +f.maxPrice : undefined });
       return reply({ items: list, total: list.length });
     }
     if (p === "/api/items" && method === "POST") {
-      const item = { ...body, id: uid(), created_at: new Date().toISOString() } as Item;
+      const item = { ...body, slug: uniqueSlug(body.slug || body.title, new Set(items.map((i) => i.slug))), id: uid(), created_at: new Date().toISOString() } as Item;
       items.unshift(item);
       return reply({ item }, 201);
     }

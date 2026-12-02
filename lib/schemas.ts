@@ -3,6 +3,7 @@ import { CATEGORIES, GOALS, LANGUAGES, LEVELS } from "./types";
 
 export const itemInput = z.object({
   title: z.string().min(2).max(140),
+  slug: z.string().max(80).regex(/^[a-z0-9-]*$/, "Только латиница, цифры и дефис").optional(),
   language: z.enum(LANGUAGES),
   category: z.enum(CATEGORIES),
   level: z.enum(LEVELS),
@@ -38,3 +39,14 @@ export const chatInput = z.object({
     .min(1)
     .max(20),
 });
+
+export const leadInput = z.object({
+  item_id: z.string().min(1).max(64),
+  name: z.string().trim().min(2, "Укажите имя").max(80),
+  contact: z.string().trim().min(5, "Укажите телефон, Telegram или email").max(120),
+  preferred_time: z.string().max(80).default(""),
+  message: z.string().max(1000).default(""),
+  website: z.string().max(200).optional(), // honeypot: real users never fill this hidden field
+});
+
+export const leadPatch = z.object({ status: z.enum(["new", "contacted", "enrolled", "rejected"]) });

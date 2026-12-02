@@ -2,6 +2,7 @@
 import { ArrowUpRight, Star } from "lucide-react";
 import { Tilt } from "./tilt";
 import { Flag } from "./flag";
+import { EnrollButton } from "./lead-form";
 import { Badge } from "./ui/badge";
 import { CATEGORY_LABEL, LANGUAGE_META, PRICE_UNIT_LABEL, type Item } from "@/lib/types";
 import { cn, formatKZT } from "@/lib/utils";
@@ -47,10 +48,10 @@ export function ItemCard({ item, onOpen, reason, rank, compact }: { item: Item; 
 
           <div className="mt-auto flex gap-2">
             <button onClick={() => onOpen(item)} className="h-9 flex-1 rounded-xl border bg-card/60 text-sm font-medium transition hover:bg-muted">Подробнее</button>
-            <a href={item.link} target="_blank" rel="noopener noreferrer"
+            <EnrollButton item={item}
               className="inline-flex h-9 flex-1 items-center justify-center gap-1 rounded-xl bg-foreground text-sm font-medium text-background transition hover:opacity-85">
               Записаться <ArrowUpRight className="h-3.5 w-3.5" />
-            </a>
+            </EnrollButton>
           </div>
         </div>
       </article>

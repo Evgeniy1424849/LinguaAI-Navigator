@@ -1,6 +1,7 @@
 import type { Item } from "./types";
+import { uniqueSlug } from "./slug";
 
-type SeedItem = Omit<Item, "id" | "created_at">;
+type SeedItem = Omit<Item, "id" | "created_at" | "slug">;
 
 // Demo catalog. All names are fictional.
 const seed: SeedItem[] = [
@@ -229,9 +230,16 @@ const seed: SeedItem[] = [
 
 export function buildSeed(): Item[] {
   const base = Date.UTC(2026, 9, 1);
-  return seed.map((s, i) => ({
-    ...s,
-    id: `item-${String(i + 1).padStart(3, "0")}`,
-    created_at: new Date(base + i * 36e5 * 31).toISOString(),
-  }));
+  const taken = new Set<string>();
+  return seed.map((s, i) => {
+    const slug = uniqueSlug(s.title, taken);
+    taken.add(slug);
+    return {
+      ...s,
+      slug,
+      // deterministic UUIDs so the same seed works in Postgres (uuid column) and JSON
+      id: `00000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`,
+      created_at: new Date(base + i * 36e5 * 31).toISOString(),
+    };
+  });
 }

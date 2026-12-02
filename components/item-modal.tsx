@@ -1,5 +1,8 @@
 "use client";
-import { ArrowUpRight, Star } from "lucide-react";
+import { ArrowUpRight, FileText, Globe, Star } from "lucide-react";
+import { EnrollButton } from "./lead-form";
+
+const IS_DEMO = process.env.NEXT_PUBLIC_DEMO === "1";
 import { Modal } from "./ui/modal";
 import { Flag } from "./flag";
 import { Badge } from "./ui/badge";
@@ -41,10 +44,22 @@ export function ItemModal({ item, onClose }: { item: Item | null; onClose: () =>
           {item.goals.map((g) => <Badge key={g} className="border-primary/30 bg-primary/10 text-primary">{GOAL_LABEL[g]}</Badge>)}
           {item.tags.map((t) => <Badge key={t}>{t}</Badge>)}
         </div>
-        <a href={item.link} target="_blank" rel="noopener noreferrer"
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[linear-gradient(110deg,hsl(var(--primary)),hsl(var(--accent)))] font-semibold text-white shadow-lg transition hover:brightness-110">
-          Перейти на сайт / Записаться <ArrowUpRight className="h-4 w-4" />
-        </a>
+        <EnrollButton item={item}
+          className="cta-gradient flex h-12 w-full items-center justify-center gap-2 rounded-2xl font-semibold text-white">
+          Записаться <ArrowUpRight className="h-4 w-4" />
+        </EnrollButton>
+        <div className="mt-3 flex gap-2 text-sm">
+          {!IS_DEMO && (
+            <a href={`/catalog/${item.slug}`} className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border font-medium transition hover:bg-muted">
+              <FileText className="h-4 w-4" /> Страница курса
+            </a>
+          )}
+          {item.link && (
+            <a href={item.link} target="_blank" rel="noopener noreferrer" className="flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border font-medium transition hover:bg-muted">
+              <Globe className="h-4 w-4" /> Сайт школы
+            </a>
+          )}
+        </div>
         <p className="mt-3 text-center text-[11px] text-muted-foreground">Выжимка «плюсы/минусы» сгенерирована ИИ на основе описания и отзывов.</p>
       </div>
     </Modal>

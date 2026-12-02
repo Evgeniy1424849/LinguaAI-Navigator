@@ -1,10 +1,16 @@
 import type { Metadata, Viewport } from "next";
 import { ThemeProvider } from "@/components/theme";
+import { siteUrl } from "@/lib/types";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "LinguaAI Navigator — умный подбор курсов и репетиторов",
-  description: "Найдите идеальный курс английского, испанского или французского за 30 секунд с помощью ИИ.",
+  metadataBase: new URL(siteUrl()),
+  title: { default: "LinguaAI Navigator — умный подбор курсов и репетиторов", template: "%s · LinguaAI Navigator" },
+  description: "Найдите идеальный курс английского, испанского или французского за 30 секунд с помощью ИИ. Репетиторы, онлайн-школы, разговорные клубы и подготовка к IELTS, DELE, DELF.",
+  keywords: ["репетитор английского", "курсы испанского", "французский язык", "IELTS", "DELE", "DELF", "онлайн-школа"],
+  openGraph: { type: "website", locale: "ru_RU", siteName: "LinguaAI Navigator" },
+  twitter: { card: "summary_large_image" },
+  robots: { index: true, follow: true },
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#6366f1" };
 

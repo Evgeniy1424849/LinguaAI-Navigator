@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowLeft, Bot, Database, LogOut, MessageSquare, Pencil, Plus, Search, Sparkles, Star, Trash2, Loader2, Lock,
+  ArrowLeft, Bot, Database, Inbox, Phone, LogOut, MessageSquare, Pencil, Plus, Search, Sparkles, Star, Trash2, Loader2, Lock,
 } from "lucide-react";
 import { Logo } from "@/components/header";
 import { Flag } from "@/components/flag";
@@ -12,15 +12,15 @@ import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import {
   CATEGORIES, CATEGORY_LABEL, GOALS, GOAL_LABEL, LANGUAGES, LANGUAGE_META, LEVELS,
-  type AiChatLog, type Item,
+  type AiChatLog, type Item, type Lead, type LeadStatus, LEAD_STATUSES, LEAD_STATUS_LABEL,
 } from "@/lib/types";
 import { cn, formatKZT, formatNum } from "@/lib/utils";
 
-type Stats = { items: number; chats: number; byLang: Record<string, number>; avgRating: number; reviews: number; aiEngine: string };
+type Stats = { items: number; chats: number; leads: number; newLeads: number; byLang: Record<string, number>; avgRating: number; reviews: number; aiEngine: string; storage: string };
 type Draft = Omit<Item, "id" | "created_at">;
 
 const EMPTY: Draft = {
-  title: "", language: "en", category: "tutor", level: "B1-B2", goals: [], price: 5000, price_unit: "lesson",
+  slug: "", title: "", language: "en", category: "tutor", level: "B1-B2", goals: [], price: 5000, price_unit: "lesson",
   description: "", ai_summary: { pros: "", cons: "" }, tags: [], rating: 4.5, reviews_count: 0, link: "",
 };
 
@@ -28,7 +28,8 @@ const field = "h-10 w-full rounded-xl border bg-background px-3 text-sm outline-
 
 export default function AdminPage() {
   const [token, setToken] = useState<string | null>(null);
-  const [tab, setTab] = useState<"items" | "chats">("items");
+  const [tab, setTab] = useState<"items" | "leads" | "chats">("items");
+  const [leads, setLeads] = useState<Lead[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
   const [items, setItems] = useState<Item[]>([]);
   const [chats, setChats] = useState<AiChatLog[]>([]);
@@ -54,8 +55,8 @@ export default function AdminPage() {
 
   const refresh = useCallback(async () => {
     if (!token) return;
-    const [s, i, c] = await Promise.all([api("/api/admin/stats"), api("/api/items?sort=new"), api("/api/admin/chats")]);
-    setStats(s); setItems(i.items); setChats(c.chats);
+    const [s, i, c, l] = await Promise.all([api("/api/admin/stats"), api("/api/items?sort=new"), api("/api/admin/chats"), api("/api/admin/leads")]);
+    setStats(s); setItems(i.items); setChats(c.chats); setLeads(l.leads);
   }, [api, token]);
 
   useEffect(() => { refresh().catch(() => {}); }, [refresh]);
@@ -98,10 +99,10 @@ export default function AdminPage() {
         {/* KPI */}
         <div className="mb-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Kpi icon={Database} label="Карточек в каталоге" value={stats?.items ?? "—"}
-            foot={stats ? LANGUAGES.map((l) => `${l.toUpperCase()} ${stats.byLang[l]}`).join(" · ") : ""} />
-          <Kpi icon={Star} label="Средний рейтинг" value={stats?.avgRating ?? "—"} foot={stats ? `${formatNum(stats.reviews)} отзывов` : ""} />
+            foot={stats ? `★ ${stats.avgRating} · ${formatNum(stats.reviews)} отзывов` : ""} />
+          <Kpi icon={Inbox} label="Заявки" value={stats?.leads ?? "—"} foot={stats ? (stats.newLeads ? `${stats.newLeads} новых — ждут ответа` : "новых нет") : ""} highlight={!!stats?.newLeads} />
           <Kpi icon={MessageSquare} label="Запросов к ИИ" value={stats?.chats ?? "—"} foot="поиск + чат" />
-          <Kpi icon={Bot} label="ИИ-движок" value={stats?.aiEngine === "openai" ? "OpenAI" : "Local"} foot={stats?.aiEngine === "openai" ? "gpt-4o-mini" : "добавьте OPENAI_API_KEY"} />
+          <Kpi icon={Bot} label="ИИ-движок" value={stats?.aiEngine === "openai" ? "OpenAI" : "Local"} foot={`${stats?.aiEngine === "openai" ? "gpt-4o-mini" : "встроенный подбор"} · база: ${stats?.storage === "supabase" ? "Supabase" : "JSON-файл"}`} />
         </div>
 
         {/* Language distribution bar */}
@@ -123,9 +124,9 @@ export default function AdminPage() {
 
         <div className="mb-4 flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div className="inline-flex rounded-xl border bg-card p-1">
-            {(["items", "chats"] as const).map((t) => (
+            {(["items", "leads", "chats"] as const).map((t) => (
               <button key={t} onClick={() => setTab(t)} className={cn("rounded-lg px-4 py-1.5 text-sm font-medium transition", tab === t ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground")}>
-                {t === "items" ? "Каталог" : "Логи ИИ"}
+                {t === "items" ? "Каталог" : t === "leads" ? <>Заявки{!!stats?.newLeads && <span className="ml-1.5 rounded-full bg-primary px-1.5 text-[10px] text-primary-foreground">{stats.newLeads}</span>}</> : "Логи ИИ"}
               </button>
             ))}
           </div>
@@ -171,6 +172,8 @@ export default function AdminPage() {
               </table>
             </div>
           </div>
+        ) : tab === "leads" ? (
+          <LeadsPanel leads={leads} onStatus={async (id, status) => { await api(`/api/admin/leads/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }); refresh(); }} />
         ) : (
           <div className="space-y-3">
             {chats.length === 0 && <div className="rounded-2xl border bg-card p-10 text-center text-sm text-muted-foreground">Пока нет запросов. Попробуйте ИИ-поиск на главной.</div>}
@@ -211,9 +214,52 @@ export default function AdminPage() {
   );
 }
 
-function Kpi({ icon: Icon, label, value, foot }: { icon: React.ElementType; label: string; value: React.ReactNode; foot?: string }) {
+const STATUS_STYLE: Record<LeadStatus, string> = {
+  new: "bg-primary/15 text-primary",
+  contacted: "bg-amber-500/15 text-amber-600 dark:text-amber-400",
+  enrolled: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400",
+  rejected: "bg-muted text-muted-foreground",
+};
+
+function LeadsPanel({ leads, onStatus }: { leads: Lead[]; onStatus: (id: string, s: LeadStatus) => Promise<void> }) {
+  const [filter, setFilter] = useState<LeadStatus | "all">("all");
+  const shown = filter === "all" ? leads : leads.filter((l) => l.status === filter);
+  if (!leads.length)
+    return <div className="rounded-2xl border bg-card p-10 text-center text-sm text-muted-foreground">Заявок пока нет. Они появятся, когда посетитель нажмёт «Записаться» на карточке.</div>;
   return (
-    <div className="relative overflow-hidden rounded-2xl border bg-card p-5">
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-1.5">
+        {(["all", ...LEAD_STATUSES] as const).map((st) => (
+          <button key={st} onClick={() => setFilter(st)}
+            className={cn("rounded-full border px-3 py-1 text-xs font-medium", filter === st ? "border-transparent bg-foreground text-background" : "text-muted-foreground")}>
+            {st === "all" ? "Все" : LEAD_STATUS_LABEL[st]} <span className="opacity-60">{st === "all" ? leads.length : leads.filter((l) => l.status === st).length}</span>
+          </button>
+        ))}
+      </div>
+      {shown.map((l) => (
+        <div key={l.id} className="grid gap-3 rounded-2xl border bg-card p-4 sm:grid-cols-[1fr_auto] sm:items-center">
+          <div className="min-w-0">
+            <div className="mb-1 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+              <span className={cn("rounded-full px-2 py-0.5 font-semibold", STATUS_STYLE[l.status])}>{LEAD_STATUS_LABEL[l.status]}</span>
+              <span>{new Date(l.created_at).toLocaleString("ru-RU")}</span>
+              {l.preferred_time && <span className="rounded-full border px-2 py-0.5">🕒 {l.preferred_time}</span>}
+            </div>
+            <div className="font-semibold">{l.name} <span className="font-normal text-muted-foreground">→ {l.item_title}</span></div>
+            <div className="mt-0.5 flex items-center gap-1.5 text-sm"><Phone className="h-3.5 w-3.5 text-primary" /><span className="select-all">{l.contact}</span></div>
+            {l.message && <p className="mt-1 text-sm text-muted-foreground">“{l.message}”</p>}
+          </div>
+          <select aria-label="Статус заявки" value={l.status} onChange={(e) => onStatus(l.id, e.target.value as LeadStatus)} className={cn(field, "sm:w-40")}>
+            {LEAD_STATUSES.map((st) => <option key={st} value={st}>{LEAD_STATUS_LABEL[st]}</option>)}
+          </select>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Kpi({ icon: Icon, label, value, foot, highlight }: { icon: React.ElementType; label: string; value: React.ReactNode; foot?: string; highlight?: boolean }) {
+  return (
+    <div className={cn("relative overflow-hidden rounded-2xl border bg-card p-5", highlight && "border-primary/50 ring-1 ring-primary/30")}>
       <div className="absolute -right-6 -top-6 h-24 w-24 rounded-full bg-primary/10 blur-2xl" />
       <div className="mb-3 flex items-center gap-2 text-xs font-medium text-muted-foreground"><Icon className="h-4 w-4 text-primary" />{label}</div>
       <div className="font-display text-2xl font-semibold sm:text-3xl">{value}</div>
@@ -275,6 +321,12 @@ function ItemEditor({ initial, isNew, onClose, onSave, api }: {
       <h2 className="font-display mb-5 text-xl font-semibold">{isNew ? "Новая карточка" : "Редактирование"}</h2>
       <div className="grid gap-4 sm:grid-cols-2">
         <L label="Название / имя" className="sm:col-span-2"><input className={field} value={d.title} onChange={(e) => set("title", e.target.value)} /></L>
+        <L label="Адрес страницы (пусто — создать из названия)" className="sm:col-span-2">
+          <div className="flex items-center rounded-xl border bg-background pl-3 text-sm focus-within:ring-2 focus-within:ring-primary/30">
+            <span className="shrink-0 text-muted-foreground">/catalog/</span>
+            <input className="h-10 min-w-0 flex-1 bg-transparent pr-3 outline-none" value={d.slug} placeholder="anna-li-business-english" onChange={(e) => set("slug", e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))} />
+          </div>
+        </L>
         <L label="Язык"><select className={field} value={d.language} onChange={(e) => set("language", e.target.value as Draft["language"])}>{LANGUAGES.map((l) => <option key={l} value={l}>{LANGUAGE_META[l].label}</option>)}</select></L>
         <L label="Тип"><select className={field} value={d.category} onChange={(e) => set("category", e.target.value as Draft["category"])}>{CATEGORIES.map((c) => <option key={c} value={c}>{CATEGORY_LABEL[c]}</option>)}</select></L>
         <L label="Уровень"><select className={field} value={d.level} onChange={(e) => set("level", e.target.value as Draft["level"])}>{LEVELS.map((l) => <option key={l}>{l}</option>)}</select></L>

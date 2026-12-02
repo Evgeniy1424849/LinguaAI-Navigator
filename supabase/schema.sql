@@ -3,6 +3,7 @@ create extension if not exists "pgcrypto";
 
 create table if not exists public.items (
   id            uuid primary key default gen_random_uuid(),
+  slug          text not null unique,
   title         text not null,
   language      text not null check (language in ('en','es','fr')),
   category      text not null check (category in ('tutor','school','club','exam_prep')),
@@ -36,7 +37,21 @@ create table if not exists public.ai_chats (
   created_at  timestamptz not null default now()
 );
 
--- Row Level Security: catalog is public-read; writes only via service role.
+create table if not exists public.leads (
+  id             uuid primary key default gen_random_uuid(),
+  item_id        uuid references public.items(id) on delete set null,
+  item_title     text not null,
+  name           text not null,
+  contact        text not null,
+  preferred_time text not null default '',
+  message        text not null default '',
+  status         text not null default 'new' check (status in ('new','contacted','enrolled','rejected')),
+  created_at     timestamptz not null default now()
+);
+create index if not exists leads_status_idx on public.leads (status, created_at desc);
+
+-- Row Level Security: catalog is public-read; everything else only via the server's service-role key.
 alter table public.items    enable row level security;
 alter table public.ai_chats enable row level security;
+alter table public.leads    enable row level security; -- no public policy: only the server (service role) reads leads
 create policy "items are publicly readable" on public.items for select using (true);
