@@ -5,3 +5,4 @@ data/db.json
 *.tsbuildinfo
 demo-dist
 LinguaAI-Navigator-demo.html
+*.png
