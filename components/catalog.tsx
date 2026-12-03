@@ -5,7 +5,7 @@ import { ItemCard } from "./item-card";
 import { Flag } from "./flag";
 import { applyFilters } from "@/lib/filters";
 import {
-  CATEGORIES, CATEGORY_LABEL, GOALS, GOAL_LABEL, LANGUAGE_META, LEVELS, LEVEL_LABEL,
+  CATEGORIES, CATEGORY_LABEL, GOALS, GOAL_LABEL, LANGUAGES, LANGUAGE_META, LEVELS, LEVEL_LABEL,
   type Category, type Goal, type Item, type ItemFilters, type Language, type Level,
 } from "@/lib/types";
 import { cn, formatNum } from "@/lib/utils";
@@ -29,7 +29,7 @@ function Pills<T extends string>({ label, options, value, onChange, render }: { 
   );
 }
 
-export function Catalog({ items, lang, onOpen }: { items: Item[]; lang: Language | null; onOpen: (i: Item) => void }) {
+export function Catalog({ items, lang, setLang, onOpen }: { items: Item[]; lang: Language | null; setLang?: (l: Language | null) => void; onOpen: (i: Item) => void }) {
   const [category, setCategory] = useState<Category>();
   const [level, setLevel] = useState<Level>();
   const [goal, setGoal] = useState<Goal>();
@@ -42,8 +42,8 @@ export function Catalog({ items, lang, onOpen }: { items: Item[]; lang: Language
     () => applyFilters(items, { language: lang ?? undefined, category, level, goal, maxPrice: PRICE_STEPS[priceIdx] || undefined, q, sort }),
     [items, lang, category, level, goal, priceIdx, q, sort],
   );
-  const active = [category, level, goal, priceIdx || undefined, q || undefined].filter(Boolean).length;
-  const reset = () => { setCategory(undefined); setLevel(undefined); setGoal(undefined); setPriceIdx(0); setQ(""); };
+  const active = [lang && setLang ? lang : undefined, category, level, goal, priceIdx || undefined, q || undefined].filter(Boolean).length;
+  const reset = () => { setLang?.(null); setCategory(undefined); setLevel(undefined); setGoal(undefined); setPriceIdx(0); setQ(""); };
 
   return (
     <section id="catalog" className="mx-auto max-w-7xl scroll-mt-16 px-4 py-16 sm:px-6 lg:py-24">
@@ -71,6 +71,19 @@ export function Catalog({ items, lang, onOpen }: { items: Item[]; lang: Language
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Поиск: IELTS, носитель…"
                 className="h-10 w-full rounded-xl border bg-background/60 pl-9 pr-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
             </div>
+            {setLang && (
+              <div>
+                <label htmlFor="lang-filter" className="mb-2 block text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Язык</label>
+                <select id="lang-filter" value={lang ?? ""} onChange={(e) => setLang((e.target.value || null) as Language | null)}
+                  className="h-10 w-full rounded-xl border bg-background/60 px-3 text-sm outline-none focus:ring-2 focus:ring-primary/30">
+                  <option value="">Все языки ({items.length})</option>
+                  {LANGUAGES.map((l) => {
+                    const n = items.filter((i) => i.language === l).length;
+                    return <option key={l} value={l}>{LANGUAGE_META[l].label} ({n})</option>;
+                  })}
+                </select>
+              </div>
+            )}
             <Pills label="Тип обучения" options={CATEGORIES} value={category} onChange={setCategory} render={(c) => CATEGORY_LABEL[c]} />
             <Pills label="Уровень" options={LEVELS.filter((l) => l !== "All")} value={level} onChange={setLevel} render={(l) => LEVEL_LABEL[l].split(" · ")[0]} />
             <Pills label="Цель" options={GOALS} value={goal} onChange={setGoal} render={(g) => GOAL_LABEL[g]} />

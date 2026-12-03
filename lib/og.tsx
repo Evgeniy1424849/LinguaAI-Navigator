@@ -2,14 +2,15 @@ import "server-only";
 import { readFile } from "fs/promises";
 import path from "path";
 import { ImageResponse } from "next/og";
-import type { Language } from "./types";
+import { LANGUAGE_INFO, type Language } from "./languages";
 
 export const OG_SIZE = { width: 1200, height: 630 };
-const FLAG_BG: Record<Language, string> = {
+const FLAG_BG: Partial<Record<Language, string>> = {
   en: "linear-gradient(135deg,#012169,#C8102E)",
   es: "linear-gradient(135deg,#AA151B,#F1BF00)",
   fr: "linear-gradient(135deg,#0055A4,#EF4135)",
 };
+const flagBg = (l: Language) => FLAG_BG[l] ?? `linear-gradient(135deg,${LANGUAGE_INFO[l].color},#1e1b4b)`;
 
 async function fonts() {
   const dir = path.join(process.cwd(), "node_modules/@fontsource/inter/files");
@@ -37,7 +38,7 @@ export async function ogImage({ eyebrow, title, subtitle, lang }: { eyebrow: str
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 16, fontSize: 28, color: "#a5b4fc" }}>
-            {lang && <div style={{ width: 44, height: 44, borderRadius: 999, backgroundImage: FLAG_BG[lang] }} />}
+            {lang && <div style={{ width: 44, height: 44, borderRadius: 999, backgroundImage: flagBg(lang) }} />}
             {eyebrow}
           </div>
           <div style={{ fontSize: title.length > 40 ? 60 : 72, fontWeight: 700, lineHeight: 1.08, maxWidth: 1000 }}>{title}</div>

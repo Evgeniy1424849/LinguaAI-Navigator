@@ -1,9 +1,10 @@
-export const LANGUAGES = ["en", "es", "fr"] as const;
+import { FEATURED_LANGUAGES, LANGUAGE_CODES, LANGUAGE_INFO, type Language } from "./languages";
+export { FEATURED_LANGUAGES, LANGUAGE_INFO, type Language };
+export const LANGUAGES = LANGUAGE_CODES;
 export const CATEGORIES = ["tutor", "school", "club", "exam_prep"] as const;
 export const LEVELS = ["A1-A2", "B1-B2", "C1-C2", "All"] as const;
 export const GOALS = ["work", "relocation", "exams", "speaking", "travel", "kids"] as const;
 
-export type Language = (typeof LANGUAGES)[number];
 export type Category = (typeof CATEGORIES)[number];
 export type Level = (typeof LEVELS)[number];
 export type Goal = (typeof GOALS)[number];
@@ -80,11 +81,7 @@ export interface Recommendation {
   reason: string;
 }
 
-export const LANGUAGE_META: Record<Language, { label: string; native: string; flag: string; color: string }> = {
-  en: { label: "Английский", native: "English", flag: "🇬🇧", color: "#6366f1" },
-  es: { label: "Испанский", native: "Español", flag: "🇪🇸", color: "#f59e0b" },
-  fr: { label: "Французский", native: "Français", flag: "🇫🇷", color: "#ec4899" },
-};
+export const LANGUAGE_META = LANGUAGE_INFO;
 
 export const CATEGORY_LABEL: Record<Category, string> = {
   tutor: "Репетитор",
@@ -116,7 +113,7 @@ export const PRICE_UNIT_LABEL: Record<Item["price_unit"], string> = {
 };
 
 /** URL segment for language landing pages: /learn/english */
-export const LANGUAGE_SLUG: Record<Language, string> = { en: "english", es: "spanish", fr: "french" };
+export const LANGUAGE_SLUG = Object.fromEntries(LANGUAGES.map((l) => [l, LANGUAGE_INFO[l].slug])) as Record<Language, string>;
 export const languageFromSlug = (slug: string) =>
   (Object.entries(LANGUAGE_SLUG).find(([, v]) => v === slug)?.[0] as Language | undefined) ?? null;
 

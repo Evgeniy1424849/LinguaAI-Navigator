@@ -14,7 +14,8 @@ import { formatKZT } from "@/lib/utils";
 export const dynamic = "force-dynamic";
 type Props = { params: { language: string } };
 
-const COPY: Record<Language, { h1: string; intro: string; exams: string; faq: [string, string][] }> = {
+type Copy = { h1: string; intro: string; exams: string; faq: [string, string][] };
+const COPY: Partial<Record<Language, Copy>> = {
   en: {
     h1: "Английский язык: репетиторы, онлайн-школы и курсы",
     intro: "Подборка проверенных преподавателей и школ английского: от уровня с нуля до C2, Business English для IT, подготовка к IELTS и TOEFL, разговорные клубы. У каждого варианта — честные плюсы и минусы.",
@@ -47,21 +48,37 @@ const COPY: Record<Language, { h1: string; intro: string; exams: string; faq: [s
   },
 };
 
+/** Generic landing copy for languages without hand-written text. */
+function copyFor(l: Language): Copy {
+  if (COPY[l]) return COPY[l]!;
+  const m = LANGUAGE_META[l], low = m.label.toLowerCase();
+  return {
+    h1: `${m.label} язык: репетиторы, онлайн-школы и курсы`,
+    intro: `${m.label} язык (${m.native}) с нуля и для продвинутых: репетиторы-носители и русскоязычные преподаватели, онлайн-школы и разговорная практика. Сравните варианты по цене, уровню и отзывам — у каждого есть честные плюсы и минусы.`,
+    exams: m.exams,
+    faq: [
+      [`С чего начать изучение языка: ${low}?`, "Начните с преподавателя, который объясняет на русском: так быстрее разобраться с алфавитом, произношением и базовой грамматикой. Разговорную практику с носителем стоит добавить через 1–2 месяца."],
+      ["Что выбрать: репетитора или онлайн-школу?", "Репетитор даёт индивидуальную программу и гибкий график. Школа — структурированный курс, мини-группы и обычно более низкую цену за час."],
+      ...(m.exams !== "—" ? [[`Какие экзамены сдают по языку «${low}»?`, `Основные международные сертификаты: ${m.exams}. Они нужны для учёбы, работы и переезда.`] as [string, string]] : []),
+    ],
+  };
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const lang = languageFromSlug(params.language);
   if (!lang) return { title: "Не найдено" };
   return {
-    title: COPY[lang].h1,
-    description: COPY[lang].intro.slice(0, 160),
+    title: copyFor(lang).h1,
+    description: copyFor(lang).intro.slice(0, 160),
     alternates: { canonical: `/learn/${params.language}` },
-    openGraph: { title: COPY[lang].h1, description: COPY[lang].intro.slice(0, 160) },
+    openGraph: { title: copyFor(lang).h1, description: copyFor(lang).intro.slice(0, 160) },
   };
 }
 
 export default async function LanguagePage({ params }: Props) {
   const lang = languageFromSlug(params.language);
   if (!lang) notFound();
-  const meta = LANGUAGE_META[lang], copy = COPY[lang];
+  const meta = LANGUAGE_META[lang], copy = copyFor(lang);
   const items = await db.listItems({ language: lang });
   const minPrice = Math.min(...items.filter((i) => i.price_unit === "lesson").map((i) => i.price));
 
@@ -92,6 +109,13 @@ export default async function LanguagePage({ params }: Props) {
             </dl>
           </header>
 
+          {items.length === 0 && (
+            <div className="glass mb-12 rounded-2xl p-10 text-center">
+              <div className="mb-2 text-4xl">🔭</div>
+              <p className="mb-4 text-muted-foreground">Мы ещё собираем проверенные варианты для языка «{meta.label.toLowerCase()}». Оставьте запрос ИИ-навигатору — подскажем, где искать.</p>
+              <Link href="/#catalog" className="text-sm font-semibold text-primary hover:underline">Смотреть весь каталог →</Link>
+            </div>
+          )}
           {CATEGORIES.map((c) => {
             const group = items.filter((i) => i.category === c);
             if (!group.length) return null;

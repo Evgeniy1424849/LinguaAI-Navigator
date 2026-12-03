@@ -1,5 +1,6 @@
 import { formatNum } from "./utils";
-import type { Category, Goal, Item, Language, Level, Recommendation } from "./types";
+import type { Category, Goal, Item, Level, Recommendation } from "./types";
+import { LANGUAGE_CODES, LANGUAGE_INFO, type Language } from "./languages";
 import { CATEGORY_LABEL, GOAL_LABEL, LANGUAGE_META } from "./types";
 
 /** Structured intent extracted from a free-form query. */
@@ -21,9 +22,11 @@ export function parseIntent(raw: string): Intent {
   const s = raw.toLowerCase().replace(/ё/g, "е");
   const intent: Intent = { goals: [] };
 
-  if (has(s, "англ", "english", "ielts", "toefl", "inglés")) intent.language = "en";
-  else if (has(s, "испан", "spanish", "español", "espanol", "dele")) intent.language = "es";
-  else if (has(s, "франц", "french", "français", "francais", "delf", "dalf", "tcf")) intent.language = "fr";
+  // Language: first registry entry whose keyword starts a word ("араб" must not match "заработать").
+  const wordStart = (kw: string) => new RegExp(`(^|[^a-zа-яё0-9ʻ])${kw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "u");
+  for (const code of LANGUAGE_CODES) {
+    if (LANGUAGE_INFO[code].keywords.some((kw) => wordStart(kw).test(s))) { intent.language = code; break; }
+  }
 
   if (has(s, "с нуля", "нул", "начина", "beginner", /\ba[12]\b/, "базов")) intent.level = "A1-A2";
   else if (has(s, /\bc[12]\b/, "продвинут", "advanced", "свободн")) intent.level = "C1-C2";

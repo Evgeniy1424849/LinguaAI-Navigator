@@ -5,7 +5,7 @@ import { applyFilters } from "./filters";
 import { uniqueSlug } from "./slug";
 import { jsonStore } from "./store/json";
 import { hasSupabase, supabaseStore } from "./store/supabase";
-import type { AiChatLog, Item, ItemFilters, Lead } from "./types";
+import { LANGUAGES, type AiChatLog, type Item, type ItemFilters, type Lead } from "./types";
 
 /**
  * Repository layer. Uses Supabase when SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY are set,
@@ -15,10 +15,17 @@ const store = hasSupabase() ? supabaseStore : jsonStore;
 export const storageKind = store.kind;
 
 let seeded: Promise<void> | null = null;
-/** Seeds the demo catalog on first use when the items table is empty. */
+/**
+ * Seeds the demo catalog on first use. Also tops up languages added later to lib/languages.ts:
+ * demo entries are inserted only for languages that have no items yet, so deleted items never come back.
+ */
 function ensureSeed() {
   seeded ??= (async () => {
-    if ((await store.all("items")).length === 0) await store.insertMany("items", buildSeed());
+    const existing = await store.all<Item>("items");
+    const haveLang = new Set(existing.map((i) => i.language));
+    const haveId = new Set(existing.map((i) => i.id));
+    const missing = buildSeed().filter((i) => !haveLang.has(i.language) && !haveId.has(i.id));
+    if (missing.length) await store.insertMany("items", missing);
   })().catch((e) => { seeded = null; throw e; });
   return seeded;
 }
@@ -70,8 +77,8 @@ export const db = {
 
   async stats() {
     const [all, chats, leads] = await Promise.all([items(), store.all<AiChatLog>("ai_chats"), store.all<Lead>("leads")]);
-    const byLang: Record<string, number> = { en: 0, es: 0, fr: 0 };
-    all.forEach((i) => byLang[i.language]++);
+    const byLang: Record<string, number> = Object.fromEntries(LANGUAGES.map((l) => [l, 0]));
+    all.forEach((i) => (byLang[i.language] = (byLang[i.language] ?? 0) + 1));
     return {
       items: all.length,
       chats: chats.length,

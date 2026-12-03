@@ -2,7 +2,7 @@
 import { buildSeed } from "@/lib/seed";
 import { applyFilters } from "@/lib/filters";
 import { describeIntent, localAnswer, localSummary, parseIntent, rank, scopeItems } from "@/lib/navigator";
-import type { AiChatLog, Item, Lead } from "@/lib/types";
+import { LANGUAGES, type AiChatLog, type Item, type Lead } from "@/lib/types";
 import { uniqueSlug } from "@/lib/slug";
 
 const items: Item[] = buildSeed();
@@ -39,7 +39,7 @@ export function installMockApi() {
     }
     if (p === "/api/ai/summary") return reply({ ...localSummary(body.description, body.tags || []), engine: "local" });
     if (p === "/api/admin/stats") {
-      const byLang: Record<string, number> = { en: 0, es: 0, fr: 0 };
+      const byLang: Record<string, number> = Object.fromEntries(LANGUAGES.map((l) => [l, 0]));
       items.forEach((i) => byLang[i.language]++);
       return reply({
         items: items.length, chats: chats.length, byLang, aiEngine: "local", storage: "demo",

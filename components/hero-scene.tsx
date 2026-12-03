@@ -4,10 +4,10 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Float, Html, MeshDistortMaterial, Sparkles } from "@react-three/drei";
 import { useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { LANGUAGES, LANGUAGE_META, type Language } from "@/lib/types";
+import { FEATURED_LANGUAGES, LANGUAGE_META, type Language } from "@/lib/types";
 import { Flag } from "./flag";
 
-export type Spotlight = Record<Language, { name: string; tag: string; price: string; rating: number } | null>;
+export type Spotlight = Partial<Record<Language, { name: string; tag: string; price: string; rating: number } | null>>;
 
 interface Props {
   active: Language | null;
@@ -67,11 +67,16 @@ function Core({ dark }: { dark: boolean }) {
   );
 }
 
-const ORBITS: Record<Language, { radius: number; tilt: number; speed: number; phase: number; size: number }> = {
-  en: { radius: 2.7, tilt: 0.35, speed: 0.32, phase: 0, size: 0.3 },
-  es: { radius: 3.25, tilt: -0.5, speed: 0.24, phase: 2.1, size: 0.26 },
-  fr: { radius: 3.8, tilt: 0.15, speed: 0.19, phase: 4.2, size: 0.24 },
-};
+// One orbit per featured language, spread in radius, tilt and phase so labels don't collide.
+const ORBITS = Object.fromEntries(
+  FEATURED_LANGUAGES.map((l, i) => [l, {
+    radius: 2.55 + i * 0.42,
+    tilt: [0.35, -0.5, 0.15, -0.25, 0.5][i % 5],
+    speed: 0.32 - i * 0.035,
+    phase: (i * 2 * Math.PI) / FEATURED_LANGUAGES.length,
+    size: 0.3 - i * 0.015,
+  }]),
+) as Record<Language, { radius: number; tilt: number; speed: number; phase: number; size: number }>;
 
 function LanguagePlanet({ lang, active, onSelect, dark, info }: { lang: Language; active: boolean; onSelect: (l: Language) => void; dark: boolean; info: Spotlight[Language] }) {
   const group = useRef<THREE.Group>(null);
@@ -162,7 +167,7 @@ export default function HeroScene({ active, onSelect, dark, spotlight }: Props) 
         <Core dark={dark} />
         <DottedGlobe dark={dark} />
       </Float>
-      {LANGUAGES.map((l) => (
+      {FEATURED_LANGUAGES.map((l) => (
         <LanguagePlanet key={l} lang={l} active={active === l} onSelect={onSelect} dark={dark} info={spotlight[l]} />
       ))}
       <Sparkles count={90} scale={[11, 7, 6]} size={2.2} speed={0.35} color={dark ? "#c4b5fd" : "#8b5cf6"} opacity={dark ? 0.8 : 0.5} />

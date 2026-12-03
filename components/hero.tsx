@@ -2,11 +2,12 @@
 import dynamic from "next/dynamic";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
-import { Loader2, Sparkles, Star } from "lucide-react";
+import { Globe, Loader2, Sparkles, Star } from "lucide-react";
 import { Flag } from "./flag";
 import { ItemCard } from "./item-card";
-import { LANGUAGES, LANGUAGE_META, type Item, type Language, type Recommendation } from "@/lib/types";
-import { cn, formatKZT } from "@/lib/utils";
+import { LanguagePicker } from "./language-picker";
+import { FEATURED_LANGUAGES, LANGUAGES, LANGUAGE_META, type Item, type Language, type Recommendation } from "@/lib/types";
+import { cn, formatKZT, formatNum } from "@/lib/utils";
 
 export type SearchScope = "all" | "tutor" | "course" | "club";
 const SCOPES: { id: SearchScope; label: string }[] = [
@@ -25,7 +26,8 @@ const EXAMPLES = [
   "Ищу испанский с нуля для путешествий, бюджет до 5000 тенге/час",
   "Английский B1, боюсь говорить на совещаниях в IT",
   "Подготовка к DELF B2 для переезда в Канаду",
-  "Репетитор английского для подростка 14 лет",
+  "Корейский с нуля для K-pop и путешествий",
+  "Китайский HSK 3 для работы, до 8000 тенге",
 ];
 
 interface SearchResult { chips: string[]; summary: string; results: Recommendation[]; engine: string }
@@ -38,6 +40,8 @@ export function Hero({ items, lang, setLang, onOpen }: { items: Item[]; lang: La
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<SearchResult | null>(null);
   const [scope, setScope] = useState<SearchScope>("all");
+  const [picker, setPicker] = useState(false);
+  const reviews = items.reduce((n, i) => n + i.reviews_count, 0);
 
   // Best-rated tutor per language → shown as a hover card on each 3D planet.
   const spotlight = Object.fromEntries(
@@ -78,7 +82,7 @@ export function Hero({ items, lang, setLang, onOpen }: { items: Item[]; lang: La
         <div className="relative z-10 min-w-0 animate-fade-up">
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border bg-card/70 px-3 py-1 text-xs font-medium backdrop-blur">
             <span className="relative flex h-2 w-2"><span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" /><span className="relative h-2 w-2 rounded-full bg-emerald-500" /></span>
-            ИИ-навигатор по <span className="inline-flex gap-0.5"><Flag lang="en" /><Flag lang="es" /><Flag lang="fr" /></span> курсам и репетиторам
+            ИИ-навигатор по <span className="inline-flex gap-1">{FEATURED_LANGUAGES.map((l) => <Flag key={l} lang={l} />)}</span> <span className="text-muted-foreground">+{LANGUAGES.length - FEATURED_LANGUAGES.length}</span> языкам
           </div>
           <h1 className="font-display mb-5 text-[1.7rem] font-semibold leading-[1.12] sm:text-[2.6rem] lg:text-[2.9rem] xl:text-[3.2rem]">
             Найдите идеальный курс или репетитора <span className="text-gradient">за 30 секунд</span> с помощью ИИ
@@ -122,7 +126,7 @@ export function Hero({ items, lang, setLang, onOpen }: { items: Item[]; lang: La
           {error && <p className="mt-3 text-sm text-red-500">{error}</p>}
 
           <div className="mt-8 grid grid-cols-3 gap-4 text-xs sm:flex sm:gap-8 sm:text-sm">
-            {[["3", "языка"], ["24+", "проверенных вариантов"], ["2 900+", "отзывов учтено"]].map(([n, l]) => (
+            {[[String(LANGUAGES.length), "языков"], [`${items.length}+`, "проверенных вариантов"], [`${formatNum(Math.floor(reviews / 100) * 100)}+`, "отзывов учтено"]].map(([n, l]) => (
               <div key={l}><div className="font-display text-xl font-semibold sm:text-2xl">{n}</div><div className="text-muted-foreground">{l}</div></div>
             ))}
           </div>
@@ -155,20 +159,29 @@ export function Hero({ items, lang, setLang, onOpen }: { items: Item[]; lang: La
 
       {/* Language quick tabs */}
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6">
-        <div className="grid grid-cols-3 gap-2 sm:gap-4">
-          {LANGUAGES.map((l) => {
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 sm:gap-3">
+          {FEATURED_LANGUAGES.map((l) => {
             const m = LANGUAGE_META[l];
             const on = lang === l;
             return (
               <button key={l} onClick={() => { setLang(on ? null : l); document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth" }); }}
-                className={cn("glass group flex flex-col items-center gap-2 rounded-2xl p-3 text-center sm:flex-row sm:gap-3 sm:text-left transition hover:-translate-y-0.5 sm:p-4", on && "ring-2")}
+                className={cn("glass group flex flex-col items-center gap-2 rounded-2xl p-3 text-center transition hover:-translate-y-0.5 lg:flex-row lg:text-left", on && "ring-2")}
                 style={on ? { ["--tw-ring-color" as string]: m.color } : undefined}>
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl transition group-hover:scale-110 sm:h-12 sm:w-12" style={{ background: `${m.color}22` }}><Flag lang={l} className="text-[24px] sm:text-[28px]" /></span>
-                <span className="min-w-0"><span className="block truncate text-xs font-semibold sm:text-base">{m.label}</span><span className="hidden text-xs text-muted-foreground sm:block">{m.native}</span></span>
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl transition group-hover:scale-110" style={{ background: `${m.color}22` }}><Flag lang={l} className="text-[24px]" /></span>
+                <span className="min-w-0"><span className="block truncate text-xs font-semibold sm:text-sm">{m.label}</span><span className="hidden text-xs text-muted-foreground lg:block">{m.native}</span></span>
               </button>
             );
           })}
+          <button onClick={() => setPicker(true)}
+            className={cn("glass group flex flex-col items-center gap-2 rounded-2xl p-3 text-center transition hover:-translate-y-0.5 lg:flex-row lg:text-left", lang && !FEATURED_LANGUAGES.includes(lang) && "ring-2 ring-primary")}>
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary transition group-hover:scale-110">
+              {lang && !FEATURED_LANGUAGES.includes(lang) ? <Flag lang={lang} className="text-[24px]" /> : <Globe className="h-5 w-5" />}
+            </span>
+            <span className="min-w-0"><span className="block truncate text-xs font-semibold sm:text-sm">{lang && !FEATURED_LANGUAGES.includes(lang) ? LANGUAGE_META[lang].label : "Все языки"}</span><span className="hidden text-xs text-muted-foreground lg:block">ещё {LANGUAGES.length - FEATURED_LANGUAGES.length}</span></span>
+          </button>
         </div>
+        <LanguagePicker open={picker} onClose={() => setPicker(false)} value={lang} items={items}
+          onChange={(l) => { setLang(l); setTimeout(() => document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth" }), 50); }} />
       </div>
 
       {result && (

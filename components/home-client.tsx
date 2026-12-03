@@ -8,6 +8,8 @@ import { Catalog } from "./catalog";
 import { Assistant } from "./assistant";
 import { ItemModal } from "./item-modal";
 import { Tilt } from "./tilt";
+import { QuizBanner } from "./quiz";
+import { SavedLayer } from "./saved-layer";
 import type { Item, Language } from "@/lib/types";
 
 const STEPS = [
@@ -45,13 +47,16 @@ export function HomeClient({ items }: { items: Item[] }) {
           </div>
         </section>
 
-        <Catalog items={items} lang={lang} onOpen={setOpen} />
+        <section className="mx-auto max-w-7xl px-4 pt-12 sm:px-6"><QuizBanner onOpen={setOpen} /></section>
+
+        <Catalog items={items} lang={lang} setLang={setLang} onOpen={setOpen} />
       </main>
 
       <Footer />
 
       <Assistant onOpen={setOpen} />
       <ItemModal item={open} onClose={() => setOpen(null)} />
+      <SavedLayer items={items} onOpen={setOpen} />
     </>
   );
 }

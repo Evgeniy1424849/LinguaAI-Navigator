@@ -5,7 +5,7 @@ create table if not exists public.items (
   id            uuid primary key default gen_random_uuid(),
   slug          text not null unique,
   title         text not null,
-  language      text not null check (language in ('en','es','fr')),
+  language      text not null check (language ~ '^[a-z]{2}$'), -- ISO 639-1, list lives in lib/languages.ts
   category      text not null check (category in ('tutor','school','club','exam_prep')),
   level         text not null check (level in ('A1-A2','B1-B2','C1-C2','All')),
   goals         text[] not null default '{}',

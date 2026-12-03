@@ -1,5 +1,6 @@
 import type { Item } from "./types";
 import { uniqueSlug } from "./slug";
+import { LANGUAGE_INFO, type Language } from "./languages";
 
 type SeedItem = Omit<Item, "id" | "created_at" | "slug">;
 
@@ -228,10 +229,62 @@ const seed: SeedItem[] = [
   },
 ];
 
+// Two demo entries (native tutor + online school) for every other language. All names are fictional.
+const EXTRA: [Language, string, string, number, number, number, string, number, number, number][] = [
+  // lang, tutor name, from (genitive city), tutor price, rating, reviews, school, price/month, rating, reviews
+  ["de", "Lukas Becker", "Мюнхена", 7500, 4.8, 112, "Deutsch Plus Online", 30000, 4.6, 284],
+  ["it", "Giulia Romano", "Болоньи", 7000, 4.9, 76, "Ciao Italia School", 27000, 4.5, 143],
+  ["pt", "Mariana Costa", "Лиссабона", 6500, 4.7, 58, "Olá Português Online", 25000, 4.5, 97],
+  ["zh", "Ли Мэй", "Ханчжоу", 8000, 4.9, 134, "Panda Chinese Academy", 33000, 4.7, 312],
+  ["ja", "Юки Танака", "Осаки", 8500, 4.8, 91, "Sakura Nihongo School", 32000, 4.6, 205],
+  ["ko", "Пак Джи Ын", "Пусана", 7000, 4.9, 167, "Hangeul Online Lab", 28000, 4.7, 389],
+  ["ar", "Амира Хассан", "Каира", 6500, 4.7, 49, "Al-Bayan Arabic Online", 26000, 4.5, 88],
+  ["tr", "Элиф Йылдыз", "Измира", 5500, 4.8, 83, "Merhaba Türkçe", 22000, 4.6, 171],
+  ["ru", "Ольга Смирнова", "Санкт-Петербурга", 6000, 4.9, 102, "Privet Russian School", 24000, 4.6, 156],
+  ["kk", "Айгуль Сарсенова", "Алматы", 4500, 4.9, 141, "Qazaq Til Online", 18000, 4.7, 263],
+  ["uz", "Дильноза Каримова", "Ташкента", 4000, 4.8, 37, "Salom Uzbek School", 16000, 4.5, 52],
+  ["hi", "Прия Шарма", "Джайпура", 6000, 4.7, 29, "Namaste Hindi Online", 21000, 4.4, 41],
+  ["pl", "Агнешка Новак", "Кракова", 5500, 4.8, 64, "Polski Start", 22000, 4.6, 119],
+  ["nl", "Sanne de Vries", "Утрехта", 8000, 4.7, 33, "Dutch Direct", 31000, 4.5, 47],
+  ["uk", "Оксана Коваль", "Львова", 4500, 4.8, 45, "Mova Online", 17000, 4.5, 63],
+  ["sv", "Erik Lindqvist", "Гётеборга", 8500, 4.7, 27, "Hej Svenska", 32000, 4.5, 38],
+  ["el", "Элени Пападопулу", "Салоник", 7000, 4.8, 31, "Ellinika Online", 26000, 4.5, 44],
+];
+
+function extraSeed(): SeedItem[] {
+  return EXTRA.flatMap(([lang, tutor, from, tPrice, tRating, tReviews, school, sPrice, sRating, sReviews]) => {
+    const info = LANGUAGE_INFO[lang];
+    const low = info.label.toLowerCase();
+    const firstExam = info.exams !== "—" ? info.exams.split(/[,(]/)[0].trim() : null;
+    return [
+      {
+        title: `${tutor} — ${low} с носителем`,
+        language: lang, category: "tutor", level: "All",
+        goals: firstExam ? ["speaking", "travel", "exams"] : ["speaking", "travel"],
+        price: tPrice, price_unit: "lesson",
+        description: `Носитель языка из ${from}. Разговорная практика, постановка произношения и грамматика по коммуникативной методике.${firstExam ? ` Готовит к ${firstExam}.` : ""} Занятия онлайн, объяснения на английском и простом русском.`,
+        ai_summary: { pros: "Носитель языка, живая разговорная практика, гибкое расписание.", cons: "С полного нуля без русского языка бывает сложно, мало вечерних слотов." },
+        tags: ["Носитель языка", "Разговорный фокус", ...(firstExam ? [firstExam] : [])],
+        rating: tRating, reviews_count: tReviews, link: "",
+      },
+      {
+        title: school,
+        language: lang, category: "school", level: "All",
+        goals: ["travel", "work", "speaking"],
+        price: sPrice, price_unit: "month",
+        description: `Онлайн-школа: ${low} язык с нуля до B2. Мини-группы до 6 человек, интерактивная платформа с домашними заданиями, разговорный клуб раз в неделю. Объяснения на русском.`,
+        ai_summary: { pros: "Понятная программа по уровням, объяснения на русском, клуб включён в цену.", cons: "Расписание групп фиксированное, меньше индивидуального внимания." },
+        tags: ["Мини-группы", "С нуля", "На русском"],
+        rating: sRating, reviews_count: sReviews, link: "",
+      },
+    ] satisfies SeedItem[];
+  });
+}
+
 export function buildSeed(): Item[] {
   const base = Date.UTC(2026, 9, 1);
   const taken = new Set<string>();
-  return seed.map((s, i) => {
+  return [...seed, ...extraSeed()].map((s, i) => {
     const slug = uniqueSlug(s.title, taken);
     taken.add(slug);
     return {

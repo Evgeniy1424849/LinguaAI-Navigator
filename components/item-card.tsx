@@ -3,6 +3,7 @@ import { ArrowUpRight, Star } from "lucide-react";
 import { Tilt } from "./tilt";
 import { Flag } from "./flag";
 import { EnrollButton } from "./lead-form";
+import { SaveButtons } from "./save-buttons";
 import { Badge } from "./ui/badge";
 import { CATEGORY_LABEL, LANGUAGE_META, PRICE_UNIT_LABEL, type Item } from "@/lib/types";
 import { cn, formatKZT } from "@/lib/utils";
@@ -46,10 +47,11 @@ export function ItemCard({ item, onOpen, reason, rank, compact }: { item: Item; 
             <p><span className="font-semibold">⚠️ Минусы:</span> <span className="text-muted-foreground">{item.ai_summary.cons}</span></p>
           </div>
 
-          <div className="mt-auto flex gap-2">
-            <button onClick={() => onOpen(item)} className="h-9 flex-1 rounded-xl border bg-card/60 text-sm font-medium transition hover:bg-muted">Подробнее</button>
+          <div className="mt-auto flex flex-wrap gap-2">
+            <SaveButtons item={item} />
+            <button onClick={() => onOpen(item)} className="h-9 min-w-[6.5rem] flex-1 whitespace-nowrap rounded-xl border bg-card/60 px-3 text-sm font-medium transition hover:bg-muted">Подробнее</button>
             <EnrollButton item={item}
-              className="inline-flex h-9 flex-1 items-center justify-center gap-1 rounded-xl bg-foreground text-sm font-medium text-background transition hover:opacity-85">
+              className="inline-flex h-9 min-w-[7.5rem] flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-xl bg-foreground px-3 text-sm font-medium text-background transition hover:opacity-85">
               Записаться <ArrowUpRight className="h-3.5 w-3.5" />
             </EnrollButton>
           </div>
