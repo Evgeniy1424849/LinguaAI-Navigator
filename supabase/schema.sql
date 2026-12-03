@@ -29,7 +29,7 @@ create index if not exists items_fts_idx      on public.items
 
 create table if not exists public.ai_chats (
   id          uuid primary key default gen_random_uuid(),
-  kind        text not null default 'chat' check (kind in ('search','chat')),
+  kind        text not null default 'chat' check (kind in ('search','chat','support')),
   user_query  text not null,
   ai_response text not null,
   item_ids    text[] not null default '{}',
@@ -39,6 +39,7 @@ create table if not exists public.ai_chats (
 
 create table if not exists public.leads (
   id             uuid primary key default gen_random_uuid(),
+  kind           text not null default 'enroll' check (kind in ('enroll','support','partner')),
   item_id        uuid references public.items(id) on delete set null,
   item_title     text not null,
   name           text not null,
@@ -49,6 +50,8 @@ create table if not exists public.leads (
   created_at     timestamptz not null default now()
 );
 create index if not exists leads_status_idx on public.leads (status, created_at desc);
+-- upgrading an existing database:
+alter table public.leads add column if not exists kind text not null default 'enroll';
 
 -- Row Level Security: catalog is public-read; everything else only via the server's service-role key.
 alter table public.items    enable row level security;

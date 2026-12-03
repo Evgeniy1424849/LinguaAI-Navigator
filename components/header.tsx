@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { ChevronDown, Globe, Heart, LayoutDashboard } from "lucide-react";
+import { ChevronDown, Globe, Heart, LayoutDashboard, LifeBuoy } from "lucide-react";
+import { openSupport } from "@/lib/site";
 import { LanguagePicker } from "./language-picker";
 import { openFavorites, useFavorites } from "@/lib/saved";
 import { ThemeToggle } from "./theme";
@@ -69,6 +70,10 @@ export function Header({ lang, setLang }: { lang: Language | null; setLang: (l: 
         </nav>
         <LanguagePicker open={picker} onClose={() => setPicker(false)} value={lang} onChange={setLang} />
         <div className="flex items-center gap-2">
+          <button onClick={openSupport} title="Поддержка" aria-label="Поддержка"
+            className="inline-flex h-9 items-center gap-1.5 rounded-xl border bg-card/60 px-2.5 text-sm font-medium text-muted-foreground backdrop-blur transition hover:text-primary">
+            <LifeBuoy className="h-4 w-4" /><span className="hidden xl:inline">Поддержка</span>
+          </button>
           <FavoritesButton />
           <ThemeToggle />
           <Link href="/admin"

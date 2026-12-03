@@ -71,7 +71,8 @@ export const db = {
   listChats: async (limit = 50) => (await store.all<AiChatLog>("ai_chats")).slice(0, limit),
 
   createLead: (data: Omit<Lead, "id" | "created_at" | "status">) =>
-    store.insert<Lead>("leads", { ...data, status: "new", id: randomUUID(), created_at: new Date().toISOString() }),
+    // support/partner requests have no course: store NULL so the uuid FK in Postgres accepts it
+    store.insert<Lead>("leads", { ...data, item_id: data.item_id || (null as unknown as string), status: "new", id: randomUUID(), created_at: new Date().toISOString() }),
   listLeads: () => store.all<Lead>("leads"),
   updateLead: (id: string, patch: Partial<Pick<Lead, "status">>) => store.update<Lead>("leads", id, patch),
 

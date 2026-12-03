@@ -24,6 +24,11 @@ npm run dev                  # http://localhost:3000
 | Выбор языка с поиском (по-русски, на самом языке или по экзамену: TOPIK, HSK…) | `components/language-picker.tsx` |
 | Избранное ❤ и сравнение до 3 вариантов (таблица, лучшие значения подсвечены), хранятся в браузере | `lib/saved.ts`, `components/saved-layer.tsx` |
 | Подбор за 5 вопросов (язык → цель → уровень → формат → бюджет) → топ-3 | `components/quiz.tsx` |
+| Кнопка «Поддержка» и виджет с двумя вкладками: ИИ-подбор и ИИ-поддержка по базе знаний; «Позвать оператора» создаёт обращение | `components/assistant.tsx`, `lib/support.ts`, `POST /api/support/chat` |
+| Центр помощи `/support`: поиск по FAQ, темы, форма обращения | `components/pages/support-page.tsx` |
+| Страница для школ и репетиторов `/partners` с заявкой на размещение | `components/pages/partners-page.tsx` |
+| Политика конфиденциальности, соглашение, согласие под формами, cookie-уведомление, страницы 404 и ошибки | `components/pages/legal-page.tsx`, `app/not-found.tsx`, `app/error.tsx` |
+| Заявки в кабинете разделены по типам: запись, поддержка, партнёр | `app/admin/page.tsx` |
 | Карточки с 3D-наклоном, AI-плюсы/минусы, модалка «Подробнее» | `components/item-card.tsx`, `item-modal.tsx` |
 | ИИ-консультант (виджет-чат со ссылками на карточки) | `components/assistant.tsx`, `POST /api/ai/chat` |
 | Форма «Записаться» → заявки в кабинете + уведомление в Telegram | `components/lead-form.tsx`, `POST /api/leads` |
@@ -33,6 +38,9 @@ npm run dev                  # http://localhost:3000
 | Светлая/тёмная тема, мобильная вёрстка | `app/globals.css`, `components/theme.tsx` |
 
 ## Переменные окружения
+
+Контакты поддержки (`NEXT_PUBLIC_SUPPORT_EMAIL`, `NEXT_PUBLIC_SUPPORT_TELEGRAM`, `NEXT_PUBLIC_SUPPORT_WHATSAPP`) и название компании (`NEXT_PUBLIC_COMPANY_NAME`) показываются в виджете, центре помощи и подвале; пустые каналы скрываются. Тексты политики и соглашения — шаблоны: перед запуском их должен проверить юрист.
+
 Все перечислены в `.env.example`: `NEXT_PUBLIC_SITE_URL` (для SEO), `OPENAI_API_KEY`, `ADMIN_TOKEN`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`. Все необязательные.
 
 ## Демо без сервера

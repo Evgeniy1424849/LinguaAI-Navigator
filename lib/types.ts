@@ -45,7 +45,7 @@ export interface ItemFilters {
 
 export interface AiChatLog {
   id: string;
-  kind: "search" | "chat";
+  kind: "search" | "chat" | "support";
   user_query: string;
   ai_response: string;
   item_ids: string[];
@@ -62,9 +62,14 @@ export const LEAD_STATUS_LABEL: Record<LeadStatus, string> = {
   rejected: "Отказ",
 };
 
-/** Enrollment request sent from the "Записаться" form. */
+export const LEAD_KINDS = ["enroll", "support", "partner"] as const;
+export type LeadKind = (typeof LEAD_KINDS)[number];
+export const LEAD_KIND_LABEL: Record<LeadKind, string> = { enroll: "Запись", support: "Поддержка", partner: "Партнёр" };
+
+/** Request from a public form: enrollment ("Записаться"), a support ticket or a partner application. */
 export interface Lead {
   id: string;
+  kind?: LeadKind; // absent on records created before kinds existed → "enroll"
   item_id: string;
   item_title: string;
   name: string;

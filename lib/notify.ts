@@ -6,7 +6,7 @@ export async function notifyLead(lead: Lead) {
   const token = process.env.TELEGRAM_BOT_TOKEN, chat = process.env.TELEGRAM_CHAT_ID;
   if (!token || !chat) return;
   const text = [
-    "🆕 Новая заявка — LinguaAI Navigator",
+    { enroll: "🆕 Новая заявка", support: "🛟 Обращение в поддержку", partner: "🤝 Заявка партнёра" }[lead.kind ?? "enroll"] + " — LinguaAI Navigator",
     `📚 ${lead.item_title}`,
     `👤 ${lead.name}`,
     `📞 ${lead.contact}`,

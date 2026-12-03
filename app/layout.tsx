@@ -6,8 +6,8 @@ import "./globals.css";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: { default: "LinguaAI Navigator — умный подбор курсов и репетиторов", template: "%s · LinguaAI Navigator" },
-  description: "Найдите идеальный курс английского, испанского или французского за 30 секунд с помощью ИИ. Репетиторы, онлайн-школы, разговорные клубы и подготовка к IELTS, DELE, DELF.",
-  keywords: ["репетитор английского", "курсы испанского", "французский язык", "IELTS", "DELE", "DELF", "онлайн-школа"],
+  description: "Найдите идеальный курс или репетитора за 30 секунд с помощью ИИ: 20 языков, онлайн-школы, разговорные клубы и подготовка к IELTS, DELE, HSK, TOPIK.",
+  keywords: ["репетитор английского", "курсы испанского", "французский язык", "корейский язык", "китайский язык", "IELTS", "DELE", "DELF", "онлайн-школа"],
   openGraph: { type: "website", locale: "ru_RU", siteName: "LinguaAI Navigator" },
   twitter: { card: "summary_large_image" },
   robots: { index: true, follow: true },

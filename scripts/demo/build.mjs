@@ -13,7 +13,8 @@ await build({
   entryPoints: [path.join(root, "scripts/demo/entry.tsx")],
   bundle: true, minify: true, charset: "ascii", format: "iife", target: "es2020", jsx: "automatic",
   outfile: path.join(out, "app.js"),
-  define: { "process.env.NODE_ENV": '"production"', "process.env.NEXT_PUBLIC_DEMO": '"1"' },
+  define: { "process.env.NODE_ENV": '"production"', "process.env.NEXT_PUBLIC_DEMO": '"1"',
+    ...Object.fromEntries(["COMPANY_NAME", "SUPPORT_EMAIL", "SUPPORT_TELEGRAM", "SUPPORT_WHATSAPP"].map((k) => [`process.env.NEXT_PUBLIC_${k}`, JSON.stringify(process.env[`NEXT_PUBLIC_${k}`] || "")])) },
   alias: { "@": root, "next/link": shim, "next/navigation": path.join(root, "scripts/demo/navigation.ts") },
   plugins: [{
     name: "next-dynamic",
@@ -27,7 +28,7 @@ await build({
 
 execSync(`npx tailwindcss -i app/globals.css -o demo-dist/app.css --minify`, { cwd: root, stdio: "inherit" });
 
-writeFileSync(path.join(out, "index.html"), `<meta charset="utf-8">
+writeFileSync(path.join(out, "index.html"), `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LinguaAI Navigator</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

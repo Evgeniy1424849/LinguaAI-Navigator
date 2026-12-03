@@ -12,7 +12,7 @@ import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import {
   CATEGORIES, CATEGORY_LABEL, GOALS, GOAL_LABEL, LANGUAGES, LANGUAGE_META, LEVELS,
-  type AiChatLog, type Item, type Lead, type LeadStatus, LEAD_STATUSES, LEAD_STATUS_LABEL,
+  type AiChatLog, type Item, type Lead, type LeadStatus, type LeadKind, LEAD_STATUSES, LEAD_STATUS_LABEL, LEAD_KINDS, LEAD_KIND_LABEL,
 } from "@/lib/types";
 import { cn, formatKZT, formatNum } from "@/lib/utils";
 
@@ -101,7 +101,7 @@ export default function AdminPage() {
           <Kpi icon={Database} label="Карточек в каталоге" value={stats?.items ?? "—"}
             foot={stats ? `★ ${stats.avgRating} · ${formatNum(stats.reviews)} отзывов` : ""} />
           <Kpi icon={Inbox} label="Заявки" value={stats?.leads ?? "—"} foot={stats ? (stats.newLeads ? `${stats.newLeads} новых — ждут ответа` : "новых нет") : ""} highlight={!!stats?.newLeads} />
-          <Kpi icon={MessageSquare} label="Запросов к ИИ" value={stats?.chats ?? "—"} foot="поиск + чат" />
+          <Kpi icon={MessageSquare} label="Запросов к ИИ" value={stats?.chats ?? "—"} foot="поиск, чат, поддержка" />
           <Kpi icon={Bot} label="ИИ-движок" value={stats?.aiEngine === "openai" ? "OpenAI" : "Local"} foot={`${stats?.aiEngine === "openai" ? "gpt-4o-mini" : "встроенный подбор"} · база: ${stats?.storage === "supabase" ? "Supabase" : "JSON-файл"}`} />
         </div>
 
@@ -180,7 +180,7 @@ export default function AdminPage() {
             {chats.map((c) => (
               <div key={c.id} className="rounded-2xl border bg-card p-4">
                 <div className="mb-2 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-                  <span className={cn("rounded-full px-2 py-0.5 font-semibold uppercase", c.kind === "search" ? "bg-primary/10 text-primary" : "bg-accent/10 text-accent")}>{c.kind}</span>
+                  <span className={cn("rounded-full px-2 py-0.5 font-semibold uppercase", c.kind === "search" ? "bg-primary/10 text-primary" : c.kind === "support" ? "bg-emerald-500/10 text-emerald-600" : "bg-accent/10 text-accent")}>{c.kind}</span>
                   <span className="rounded-full border px-2 py-0.5">{c.engine}</span>
                   <span>{new Date(c.created_at).toLocaleString("ru-RU")}</span>
                 </div>
@@ -223,16 +223,26 @@ const STATUS_STYLE: Record<LeadStatus, string> = {
 
 function LeadsPanel({ leads, onStatus }: { leads: Lead[]; onStatus: (id: string, s: LeadStatus) => Promise<void> }) {
   const [filter, setFilter] = useState<LeadStatus | "all">("all");
-  const shown = filter === "all" ? leads : leads.filter((l) => l.status === filter);
+  const [kind, setKind] = useState<LeadKind | "all">("all");
+  const byKind = kind === "all" ? leads : leads.filter((l) => (l.kind ?? "enroll") === kind);
+  const shown = filter === "all" ? byKind : byKind.filter((l) => l.status === filter);
   if (!leads.length)
-    return <div className="rounded-2xl border bg-card p-10 text-center text-sm text-muted-foreground">Заявок пока нет. Они появятся, когда посетитель нажмёт «Записаться» на карточке.</div>;
+    return <div className="rounded-2xl border bg-card p-10 text-center text-sm text-muted-foreground">Заявок пока нет. Здесь появятся записи на курсы, обращения в поддержку и заявки партнёров.</div>;
   return (
     <div className="space-y-3">
+      <div className="flex flex-wrap gap-1.5">
+        {(["all", ...LEAD_KINDS] as const).map((k) => (
+          <button key={k} onClick={() => setKind(k)}
+            className={cn("rounded-lg border px-3 py-1.5 text-xs font-semibold", kind === k ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground")}>
+            {k === "all" ? "Все типы" : LEAD_KIND_LABEL[k]} <span className="opacity-60">{k === "all" ? leads.length : leads.filter((l) => (l.kind ?? "enroll") === k).length}</span>
+          </button>
+        ))}
+      </div>
       <div className="flex flex-wrap gap-1.5">
         {(["all", ...LEAD_STATUSES] as const).map((st) => (
           <button key={st} onClick={() => setFilter(st)}
             className={cn("rounded-full border px-3 py-1 text-xs font-medium", filter === st ? "border-transparent bg-foreground text-background" : "text-muted-foreground")}>
-            {st === "all" ? "Все" : LEAD_STATUS_LABEL[st]} <span className="opacity-60">{st === "all" ? leads.length : leads.filter((l) => l.status === st).length}</span>
+            {st === "all" ? "Все" : LEAD_STATUS_LABEL[st]} <span className="opacity-60">{st === "all" ? byKind.length : byKind.filter((l) => l.status === st).length}</span>
           </button>
         ))}
       </div>
@@ -241,12 +251,13 @@ function LeadsPanel({ leads, onStatus }: { leads: Lead[]; onStatus: (id: string,
           <div className="min-w-0">
             <div className="mb-1 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
               <span className={cn("rounded-full px-2 py-0.5 font-semibold", STATUS_STYLE[l.status])}>{LEAD_STATUS_LABEL[l.status]}</span>
+              {(l.kind ?? "enroll") !== "enroll" && <span className="rounded-full bg-accent/10 px-2 py-0.5 font-semibold text-accent">{LEAD_KIND_LABEL[l.kind!]}</span>}
               <span>{new Date(l.created_at).toLocaleString("ru-RU")}</span>
               {l.preferred_time && <span className="rounded-full border px-2 py-0.5">🕒 {l.preferred_time}</span>}
             </div>
             <div className="font-semibold">{l.name} <span className="font-normal text-muted-foreground">→ {l.item_title}</span></div>
             <div className="mt-0.5 flex items-center gap-1.5 text-sm"><Phone className="h-3.5 w-3.5 text-primary" /><span className="select-all">{l.contact}</span></div>
-            {l.message && <p className="mt-1 text-sm text-muted-foreground">“{l.message}”</p>}
+            {l.message && <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">“{l.message}”</p>}
           </div>
           <select aria-label="Статус заявки" value={l.status} onChange={(e) => onStatus(l.id, e.target.value as LeadStatus)} className={cn(field, "sm:w-40")}>
             {LEAD_STATUSES.map((st) => <option key={st} value={st}>{LEAD_STATUS_LABEL[st]}</option>)}

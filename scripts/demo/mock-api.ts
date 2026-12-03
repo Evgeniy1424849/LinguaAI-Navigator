@@ -1,3 +1,4 @@
+import { localSupportAnswer } from "@/lib/support";
 // In-browser stand-in for the Next.js API routes: same request/response shapes, local AI engine.
 import { buildSeed } from "@/lib/seed";
 import { applyFilters } from "@/lib/filters";
@@ -50,12 +51,21 @@ export function installMockApi() {
     }
     if (p === "/api/admin/chats") return reply({ chats });
     if (p === "/api/admin/leads") return reply({ leads });
+    if (p === "/api/support/chat" && method === "POST") {
+      const last = [...(body.messages || [])].reverse().find((m: { role: string }) => m.role === "user")?.content || "";
+      const { answer, handoff } = localSupportAnswer(last);
+      chats.unshift({ id: uid(), kind: "support", user_query: last, ai_response: answer, item_ids: [], engine: "local", created_at: new Date().toISOString() });
+      return reply({ answer, handoff, engine: "local" });
+    }
     if (p === "/api/leads" && method === "POST") {
-      const item = items.find((i) => i.id === body.item_id);
-      if (!item) return reply({ error: "Курс не найден" }, 404);
+      const kind = body.kind || "enroll";
+      const item = kind === "enroll" ? items.find((i) => i.id === body.item_id) : undefined;
+      if (kind === "enroll" && !item) return reply({ error: "Курс не найден" }, 404);
       if (String(body.name || "").trim().length < 2) return reply({ error: "Укажите имя" }, 422);
       if (String(body.contact || "").trim().length < 5) return reply({ error: "Укажите телефон, Telegram или email" }, 422);
-      const lead: Lead = { id: uid(), item_id: item.id, item_title: item.title, name: body.name, contact: body.contact,
+      if (kind !== "enroll" && String(body.message || "").trim().length < 5) return reply({ error: "Опишите вопрос" }, 422);
+      const title = item ? item.title : kind === "support" ? "Обращение в поддержку" : "Заявка на размещение";
+      const lead: Lead = { id: uid(), kind, item_id: item?.id ?? "", item_title: title, name: body.name, contact: body.contact,
         preferred_time: body.preferred_time || "", message: body.message || "", status: "new", created_at: new Date().toISOString() };
       leads.unshift(lead);
       return reply({ ok: true, id: lead.id }, 201);

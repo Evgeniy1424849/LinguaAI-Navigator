@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { CheckCircle2, Loader2, Send } from "lucide-react";
 import { Modal } from "./ui/modal";
+import { Consent } from "./contact-form";
 import { Flag } from "./flag";
 import type { Item } from "@/lib/types";
 import { cn, formatKZT } from "@/lib/utils";
@@ -22,7 +23,7 @@ export function LeadModal({ item, open, onClose }: { item: Item; open: boolean; 
     try {
       const res = await fetch("/api/leads", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, item_id: item.id }),
+        body: JSON.stringify({ ...form, kind: "enroll", item_id: item.id }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -82,7 +83,7 @@ export function LeadModal({ item, open, onClose }: { item: Item; open: boolean; 
           <button disabled={state === "sending"} className="cta-gradient inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold text-white">
             {state === "sending" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Отправить заявку
           </button>
-          <p className="text-center text-[11px] text-muted-foreground">Нажимая кнопку, вы соглашаетесь на обработку контактных данных для связи по заявке.</p>
+          <Consent action="Отправить заявку" />
         </form>
       )}
     </Modal>

@@ -41,12 +41,17 @@ export const chatInput = z.object({
 });
 
 export const leadInput = z.object({
-  item_id: z.string().min(1).max(64),
+  kind: z.enum(["enroll", "support", "partner"]).default("enroll"),
+  item_id: z.string().max(64).default(""),
   name: z.string().trim().min(2, "Укажите имя").max(80),
   contact: z.string().trim().min(5, "Укажите телефон, Telegram или email").max(120),
   preferred_time: z.string().max(80).default(""),
-  message: z.string().max(1000).default(""),
+  message: z.string().max(2000).default(""),
   website: z.string().max(200).optional(), // honeypot: real users never fill this hidden field
 });
 
 export const leadPatch = z.object({ status: z.enum(["new", "contacted", "enrolled", "rejected"]) });
+
+export const supportChatInput = z.object({
+  messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().trim().min(1).max(2000) })).min(1).max(20),
+});
