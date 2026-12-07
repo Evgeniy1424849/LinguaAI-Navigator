@@ -18,8 +18,10 @@ export function SavedLayer({ items: initial, onOpen }: { items?: Item[]; onOpen:
 
   useEffect(() => {
     const open = () => setFavOpen(true);
+    const openCmp = () => setCmpOpen(true);
     window.addEventListener("lingua:open-favorites", open);
-    return () => window.removeEventListener("lingua:open-favorites", open);
+    window.addEventListener("lingua:open-compare", openCmp);
+    return () => { window.removeEventListener("lingua:open-favorites", open); window.removeEventListener("lingua:open-compare", openCmp); };
   }, []);
 
   const byId = useMemo(() => new Map((catalog ?? []).map((i) => [i.id, i])), [catalog]);

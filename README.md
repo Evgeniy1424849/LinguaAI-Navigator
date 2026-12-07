@@ -30,7 +30,7 @@ npm run dev                  # http://localhost:3000
 | Политика конфиденциальности, соглашение, согласие под формами, cookie-уведомление, страницы 404 и ошибки | `components/pages/legal-page.tsx`, `app/not-found.tsx`, `app/error.tsx` |
 | Заявки в кабинете разделены по типам: запись, поддержка, партнёр | `app/admin/page.tsx` |
 | Карточки с 3D-наклоном, AI-плюсы/минусы, модалка «Подробнее» | `components/item-card.tsx`, `item-modal.tsx` |
-| ИИ-консультант (виджет-чат со ссылками на карточки) | `components/assistant.tsx`, `POST /api/ai/chat` |
+| ИИ-агент: сам вызывает инструменты — ищет в каталоге, сравнивает, фильтрует страницу, добавляет в избранное, открывает карточки, записывает на курс и передаёт вопрос оператору. В чате видно каждое действие. OpenAI function calling, без ключа — встроенный планировщик с теми же инструментами | `lib/agent.ts`, `lib/agent-openai.ts`, `POST /api/agent`, `components/assistant.tsx` |
 | Форма «Записаться» → заявки в кабинете + уведомление в Telegram | `components/lead-form.tsx`, `POST /api/leads` |
 | Страницы курсов `/catalog/<slug>` и языков `/learn/english` (SEO, Schema.org, FAQ) | `app/catalog/[slug]`, `app/learn/[language]` |
 | `sitemap.xml`, `robots.txt`, превью для соцсетей (OG-картинки с кириллицей) | `app/sitemap.ts`, `app/robots.ts`, `lib/og.tsx` |

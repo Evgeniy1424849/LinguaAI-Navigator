@@ -55,3 +55,8 @@ export const leadPatch = z.object({ status: z.enum(["new", "contacted", "enrolle
 export const supportChatInput = z.object({
   messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().trim().min(1).max(2000) })).min(1).max(20),
 });
+
+export const agentInput = z.object({
+  messages: z.array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().trim().min(1).max(4000) })).min(1).max(30),
+  shown_ids: z.array(z.string().max(64)).max(6).default([]),
+});

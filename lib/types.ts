@@ -45,7 +45,7 @@ export interface ItemFilters {
 
 export interface AiChatLog {
   id: string;
-  kind: "search" | "chat" | "support";
+  kind: "search" | "chat" | "support" | "agent";
   user_query: string;
   ai_response: string;
   item_ids: string[];

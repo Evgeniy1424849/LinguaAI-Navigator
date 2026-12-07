@@ -101,7 +101,7 @@ export default function AdminPage() {
           <Kpi icon={Database} label="Карточек в каталоге" value={stats?.items ?? "—"}
             foot={stats ? `★ ${stats.avgRating} · ${formatNum(stats.reviews)} отзывов` : ""} />
           <Kpi icon={Inbox} label="Заявки" value={stats?.leads ?? "—"} foot={stats ? (stats.newLeads ? `${stats.newLeads} новых — ждут ответа` : "новых нет") : ""} highlight={!!stats?.newLeads} />
-          <Kpi icon={MessageSquare} label="Запросов к ИИ" value={stats?.chats ?? "—"} foot="поиск, чат, поддержка" />
+          <Kpi icon={MessageSquare} label="Запросов к ИИ" value={stats?.chats ?? "—"} foot="поиск, агент, поддержка" />
           <Kpi icon={Bot} label="ИИ-движок" value={stats?.aiEngine === "openai" ? "OpenAI" : "Local"} foot={`${stats?.aiEngine === "openai" ? "gpt-4o-mini" : "встроенный подбор"} · база: ${stats?.storage === "supabase" ? "Supabase" : "JSON-файл"}`} />
         </div>
 
@@ -180,7 +180,7 @@ export default function AdminPage() {
             {chats.map((c) => (
               <div key={c.id} className="rounded-2xl border bg-card p-4">
                 <div className="mb-2 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
-                  <span className={cn("rounded-full px-2 py-0.5 font-semibold uppercase", c.kind === "search" ? "bg-primary/10 text-primary" : c.kind === "support" ? "bg-emerald-500/10 text-emerald-600" : "bg-accent/10 text-accent")}>{c.kind}</span>
+                  <span className={cn("rounded-full px-2 py-0.5 font-semibold uppercase", c.kind === "search" ? "bg-primary/10 text-primary" : c.kind === "support" ? "bg-emerald-500/10 text-emerald-600" : c.kind === "agent" ? "bg-amber-500/10 text-amber-600" : "bg-accent/10 text-accent")}>{c.kind}</span>
                   <span className="rounded-full border px-2 py-0.5">{c.engine}</span>
                   <span>{new Date(c.created_at).toLocaleString("ru-RU")}</span>
                 </div>

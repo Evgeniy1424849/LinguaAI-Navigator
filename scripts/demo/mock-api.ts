@@ -1,3 +1,4 @@
+import { runLocalAgent } from "@/lib/agent";
 import { localSupportAnswer } from "@/lib/support";
 // In-browser stand-in for the Next.js API routes: same request/response shapes, local AI engine.
 import { buildSeed } from "@/lib/seed";
@@ -51,6 +52,19 @@ export function installMockApi() {
     }
     if (p === "/api/admin/chats") return reply({ chats });
     if (p === "/api/admin/leads") return reply({ leads });
+    if (p === "/api/agent" && method === "POST") {
+      const result = await runLocalAgent(body.messages || [], {
+        items,
+        createLead: async (data) => {
+          const lead: Lead = { ...data, id: uid(), status: "new", created_at: new Date().toISOString() };
+          leads.unshift(lead);
+          return { id: lead.id };
+        },
+      }, body.shown_ids || []);
+      const last = [...(body.messages || [])].reverse().find((m: { role: string }) => m.role === "user")?.content || "";
+      chats.unshift({ id: uid(), kind: "agent", user_query: last, ai_response: result.answer, item_ids: result.items.map((i) => i.id), engine: "local", created_at: new Date().toISOString() });
+      return reply(result);
+    }
     if (p === "/api/support/chat" && method === "POST") {
       const last = [...(body.messages || [])].reverse().find((m: { role: string }) => m.role === "user")?.content || "";
       const { answer, handoff } = localSupportAnswer(last);

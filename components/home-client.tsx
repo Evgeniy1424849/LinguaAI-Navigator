@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Brain, Filter, MessageSquareText } from "lucide-react";
 import { Header } from "./header";
 import { Footer } from "./footer";
@@ -24,6 +24,13 @@ const STEPS = [
 export function HomeClient({ items }: { items: Item[] }) {
   const [lang, setLang] = useState<Language | null>(null);
   const [open, setOpen] = useState<Item | null>(null);
+
+  // The AI agent can filter the catalog by language.
+  useEffect(() => {
+    const on = (e: Event) => setLang((e as CustomEvent<Language | null>).detail);
+    window.addEventListener("lingua:set-lang", on);
+    return () => window.removeEventListener("lingua:set-lang", on);
+  }, []);
 
   return (
     <>

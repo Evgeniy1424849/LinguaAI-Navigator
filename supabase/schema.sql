@@ -29,7 +29,7 @@ create index if not exists items_fts_idx      on public.items
 
 create table if not exists public.ai_chats (
   id          uuid primary key default gen_random_uuid(),
-  kind        text not null default 'chat' check (kind in ('search','chat','support')),
+  kind        text not null default 'chat' check (kind in ('search','chat','support','agent')),
   user_query  text not null,
   ai_response text not null,
   item_ids    text[] not null default '{}',

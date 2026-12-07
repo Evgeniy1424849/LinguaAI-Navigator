@@ -53,6 +53,14 @@ export const COMPARE_MAX = 3;
 export const useFavorites = () => useSavedIds("lingua:favorites");
 export const useCompare = () => useSavedIds("lingua:compare", COMPARE_MAX);
 
+/** Adds ids to a saved list outside React (used by the AI agent). Replaces the list when `replace` is set. */
+export function addSaved(key: "lingua:favorites" | "lingua:compare", ids: string[], replace = false) {
+  const max = key === "lingua:compare" ? COMPARE_MAX : Infinity;
+  const base = replace ? [] : read(key);
+  write(key, [...new Set([...base, ...ids])].slice(-max));
+}
+export const openCompare = () => window.dispatchEvent(new Event("lingua:open-compare"));
+
 /** Opens the favorites panel from anywhere (header button). */
 export const openFavorites = () => window.dispatchEvent(new Event("lingua:open-favorites"));
 

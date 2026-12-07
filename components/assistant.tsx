@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { Bot, Headset, LifeBuoy, Loader2, MessageCircle, Send, Sparkles, UserRound, X } from "lucide-react";
+import { Bot, CheckCircle2, FileText, GitCompareArrows, Headset, LifeBuoy, Loader2, MessageCircle, MousePointerClick, Search, Send, Sparkles, UserRound, X } from "lucide-react";
+import type { AgentAction, AgentResult, StepIcon } from "@/lib/agent";
+import { addSaved, openCompare } from "@/lib/saved";
 import { Markdown } from "./markdown";
 import { Flag } from "./flag";
 import { ContactForm } from "./contact-form";
@@ -9,26 +11,29 @@ import { type Item } from "@/lib/types";
 import { SITE, supportChannels } from "@/lib/site";
 import { cn, formatKZT } from "@/lib/utils";
 
-type Msg = { role: "user" | "assistant"; content: string; items?: Item[]; handoff?: boolean };
+type Msg = { role: "user" | "assistant"; content: string; items?: Item[]; handoff?: boolean; steps?: AgentResult["steps"]; lead?: AgentResult["lead"] };
+
+const STEP_ICON: Record<StepIcon, React.ElementType> = { search: Search, details: FileText, compare: GitCompareArrows, ui: MousePointerClick, help: LifeBuoy, enroll: CheckCircle2, ticket: Headset };
 type Tab = "pick" | "support";
 
 const STARTERS: Record<Tab, string[]> = {
   pick: [
-    "Знаю английский на B1, но боюсь говорить на совещаниях. Что выбрать?",
-    "Что лучше для DELE: школа или репетитор?",
-    "Хочу корейский с нуля, бюджет до 6000 за урок",
+    "Подбери корейский с нуля, до 7000 ₸ за урок",
+    "Английский B1, боюсь говорить на созвонах в IT — что выбрать?",
+    "Сравни лучшие варианты испанского",
+    "Запиши меня на пробный урок немецкого",
   ],
   support: ["Сервис платный?", "Как записаться на занятие?", "Мне не перезвонили после заявки", "Как оплатить и вернуть деньги?", "Как разместить свою школу?"],
 };
 
 const GREETING: Record<Tab, string> = {
-  pick: "Привет! Я **LinguaAI Navigator** 👋\n\nРасскажите, какой язык, уровень и цель — и я подберу курсы или репетиторов из каталога с аргументами.",
+  pick: "Привет! Я **ИИ-агент LinguaAI** 🤖\n\nНе просто отвечаю, а делаю: ищу по каталогу, фильтрую страницу, сравниваю варианты, сохраняю в избранное и **записываю вас на занятие**. Расскажите, что ищете.",
   support: "Здравствуйте! Я ИИ-ассистент **поддержки** 🛟\n\nОтвечу на вопросы о записи, оплате, данных и работе сервиса. Если не справлюсь — подключу оператора.",
 };
 
-const ENDPOINT: Record<Tab, string> = { pick: "/api/ai/chat", support: "/api/support/chat" };
+const ENDPOINT: Record<Tab, string> = { pick: "/api/agent", support: "/api/support/chat" };
 
-/** Floating widget with two modes: AI course picker and AI help desk with hand-off to a human. */
+/** Floating widget with two modes: the AI agent (acts on the catalog and the page) and the AI help desk with hand-off to a human. */
 export function Assistant({ onOpen }: { onOpen: (i: Item) => void }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("pick");
@@ -58,15 +63,29 @@ export function Assistant({ onOpen }: { onOpen: (i: Item) => void }) {
     try {
       const res = await fetch(ENDPOINT[t], {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: next.slice(1).slice(-12).map(({ role, content }) => ({ role, content })) }),
+        body: JSON.stringify({
+          messages: next.slice(1).slice(-12).map(({ role, content }) => ({ role, content })),
+          shown_ids: [...threads[t]].reverse().find((m) => m.items?.length)?.items?.map((i) => i.id).slice(0, 6) ?? [],
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Ошибка");
-      setThreads((th) => ({ ...th, [t]: [...th[t], { role: "assistant", content: data.answer, items: data.items, handoff: data.handoff }] }));
+      setThreads((th) => ({ ...th, [t]: [...th[t], { role: "assistant", content: data.answer, items: data.items, handoff: data.handoff, steps: data.steps, lead: data.lead }] }));
+      if (t === "pick") runActions(data.actions ?? [], data.items ?? []);
     } catch (e) {
       setThreads((th) => ({ ...th, [t]: [...th[t], { role: "assistant", content: `⚠️ ${(e as Error).message}`, handoff: t === "support" }] }));
     } finally {
       setLoading(false);
+    }
+  }
+
+  // Carry out what the agent decided to do on the page.
+  function runActions(actions: AgentAction[], items: Item[]) {
+    for (const a of actions) {
+      if (a.type === "filter_language") window.dispatchEvent(new CustomEvent("lingua:set-lang", { detail: a.language }));
+      if (a.type === "favorite") addSaved("lingua:favorites", a.ids);
+      if (a.type === "compare") { addSaved("lingua:compare", a.ids, true); setTimeout(openCompare, 600); }
+      if (a.type === "open_item") { const it = items.find((i) => i.id === a.id); if (it) setTimeout(() => onOpen(it), 600); }
     }
   }
 
@@ -75,14 +94,14 @@ export function Assistant({ onOpen }: { onOpen: (i: Item) => void }) {
 
   return (
     <>
-      <button onClick={() => setOpen((o) => !o)} aria-label={open ? "Закрыть помощника" : "ИИ-помощник и поддержка"} aria-expanded={open}
+      <button onClick={() => setOpen((o) => !o)} aria-label={open ? "Закрыть помощника" : "ИИ-агент и поддержка"} aria-expanded={open}
         className={cn("group fixed bottom-5 right-5 z-50 grid h-14 w-14 place-items-center rounded-2xl text-white shadow-2xl shadow-primary/40 transition hover:scale-105",
           "bg-[linear-gradient(135deg,hsl(var(--primary)),hsl(var(--accent)))]")}>
         {open ? <X className="h-6 w-6" /> : <MessageCircle className="h-6 w-6" />}
         {!open && <span className="absolute -right-1 -top-1 h-3.5 w-3.5 rounded-full border-2 border-background bg-emerald-500" />}
         {!open && (
           <span className="pointer-events-none absolute right-full mr-3 hidden whitespace-nowrap rounded-xl border bg-card px-3 py-1.5 text-xs font-medium text-foreground opacity-0 shadow-lg transition group-hover:opacity-100 sm:block">
-            Подбор и поддержка 24/7
+            ИИ-агент и поддержка 24/7
           </span>
         )}
       </button>
@@ -95,16 +114,16 @@ export function Assistant({ onOpen }: { onOpen: (i: Item) => void }) {
                 {tab === "pick" ? <Bot className="h-5 w-5" /> : <Headset className="h-5 w-5" />}
               </span>
               <div className="flex-1">
-                <div className="font-semibold">{tab === "pick" ? "ИИ-консультант" : "Поддержка"}</div>
+                <div className="font-semibold">{tab === "pick" ? "ИИ-агент" : "Поддержка"}</div>
                 <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                  {tab === "pick" ? "Анализирует весь каталог" : "ИИ отвечает сразу · оператор " + SITE.hours.split(",")[0]}
+                  {tab === "pick" ? "Ищет, сравнивает и записывает за вас" : "ИИ отвечает сразу · оператор " + SITE.hours.split(",")[0]}
                 </div>
               </div>
               <button onClick={() => setOpen(false)} aria-label="Закрыть" className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted sm:hidden"><X className="h-5 w-5" /></button>
             </div>
             <div role="tablist" className="grid grid-cols-2 rounded-xl bg-background/60 p-1 text-xs font-semibold">
-              {([["pick", "🎯 Подбор курса"], ["support", "🛟 Поддержка"]] as const).map(([id, label]) => (
+              {([["pick", "🤖 ИИ-агент"], ["support", "🛟 Поддержка"]] as const).map(([id, label]) => (
                 <button key={id} role="tab" aria-selected={tab === id} onClick={() => { setTab(id); setTicket(false); }}
                   className={cn("rounded-lg py-2 transition", tab === id ? "bg-foreground text-background shadow" : "text-muted-foreground hover:text-foreground")}>{label}</button>
               ))}
@@ -116,7 +135,21 @@ export function Assistant({ onOpen }: { onOpen: (i: Item) => void }) {
               <div key={i} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
                 <div className={cn("max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-relaxed",
                   m.role === "user" ? "rounded-br-md bg-foreground text-background" : "rounded-bl-md border bg-muted/50")}>
+                  {m.steps && m.steps.length > 0 && (
+                    <ul className="mb-2.5 space-y-1 border-b border-dashed pb-2.5" aria-label="Действия агента">
+                      {m.steps.map((st, k) => {
+                        const Icon = STEP_ICON[st.icon];
+                        return <li key={k} className="flex items-start gap-1.5 text-[11px] text-muted-foreground"><Icon className="mt-px h-3.5 w-3.5 shrink-0 text-primary" />{st.label}</li>;
+                      })}
+                    </ul>
+                  )}
                   {m.role === "user" ? m.content : <Markdown text={m.content} />}
+                  {m.lead && (
+                    <div className="mt-3 flex items-center gap-2.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-2.5 text-xs">
+                      <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-500" />
+                      <span className="min-w-0"><span className="block font-semibold">{m.lead.kind === "enroll" ? "Заявка отправлена" : "Обращение создано"}</span><span className="block truncate text-muted-foreground">{m.lead.title} · {m.lead.contact}</span></span>
+                    </div>
+                  )}
                   {m.items && m.items.length > 0 && (
                     <div className="mt-3 space-y-2">
                       {m.items.map((it) => (
@@ -136,7 +169,7 @@ export function Assistant({ onOpen }: { onOpen: (i: Item) => void }) {
                 </div>
               </div>
             ))}
-            {loading && <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />{tab === "pick" ? "Анализирую каталог…" : "Ищу ответ…"}</div>}
+            {loading && <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" />{tab === "pick" ? "Агент работает: ищу, сравниваю…" : "Ищу ответ…"}</div>}
 
             {ticket && tab === "support" && (
               <div className="rounded-2xl border bg-background p-4">
@@ -178,7 +211,7 @@ export function Assistant({ onOpen }: { onOpen: (i: Item) => void }) {
 
           <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex gap-2 border-t p-3">
             <input value={input} onChange={(e) => setInput(e.target.value)} maxLength={2000} aria-label="Сообщение"
-              placeholder={tab === "pick" ? "Опишите, что ищете…" : "Задайте вопрос поддержке…"}
+              placeholder={tab === "pick" ? "Что найти, сравнить или кого записать?" : "Задайте вопрос поддержке…"}
               className="h-11 flex-1 rounded-xl border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary/30" />
             <button disabled={loading || !input.trim()} className="grid h-11 w-11 place-items-center rounded-xl bg-primary text-primary-foreground transition disabled:opacity-50" aria-label="Отправить сообщение">
               <Send className="h-4 w-4" />
