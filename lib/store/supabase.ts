@@ -16,7 +16,8 @@ async function call(path: string, init: RequestInit = {}) {
     cache: "no-store",
     headers: {
       apikey: KEY!,
-      Authorization: `Bearer ${KEY}`,
+      // Legacy service_role JWT also goes in Authorization; new sb_secret_… keys only need apikey.
+      ...(KEY!.startsWith("eyJ") ? { Authorization: `Bearer ${KEY}` } : {}),
       "Content-Type": "application/json",
       Prefer: "return=representation",
       ...init.headers,

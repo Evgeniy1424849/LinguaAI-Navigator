@@ -16,7 +16,7 @@ import {
 } from "@/lib/types";
 import { cn, formatKZT, formatNum } from "@/lib/utils";
 
-type Stats = { items: number; chats: number; leads: number; newLeads: number; byLang: Record<string, number>; avgRating: number; reviews: number; aiEngine: string; storage: string };
+type Stats = { items: number; chats: number; leads: number; newLeads: number; byLang: Record<string, number>; avgRating: number; reviews: number; aiEngine: string; storage: string; persistent?: boolean };
 type Draft = Omit<Item, "id" | "created_at">;
 
 const EMPTY: Draft = {
@@ -27,7 +27,7 @@ const EMPTY: Draft = {
 const field = "h-10 w-full rounded-xl border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary/30";
 
 export default function AdminPage() {
-  const [token, setToken] = useState<string | null>(null);
+  const [session, setSession] = useState<"loading" | "in" | "out">("loading");
   const [tab, setTab] = useState<"items" | "leads" | "chats">("items");
   const [leads, setLeads] = useState<Lead[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
@@ -39,31 +39,43 @@ export default function AdminPage() {
   const [authError, setAuthError] = useState("");
 
   useEffect(() => {
-    try { setToken(localStorage.getItem("lingua_admin")); } catch {}
+    fetch("/api/admin/session").then((r) => r.json()).then((d) => setSession(d.admin ? "in" : "out")).catch(() => setSession("out"));
   }, []);
+
+  async function login(password: string) {
+    setAuthError("");
+    const res = await fetch("/api/admin/session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password }) });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok) setSession("in"); else setAuthError(data.error || "Не удалось войти");
+  }
+  async function logout() {
+    await fetch("/api/admin/session", { method: "DELETE" }).catch(() => {});
+    setSession("out");
+  }
 
   const api = useCallback(
     async (url: string, init: RequestInit = {}) => {
-      const res = await fetch(url, { ...init, headers: { "Content-Type": "application/json", "x-admin-token": token ?? "", ...init.headers } });
+      const res = await fetch(url, { ...init, headers: { "Content-Type": "application/json", ...init.headers } });
       const data = await res.json();
-      if (res.status === 401) { setToken(null); try { localStorage.removeItem("lingua_admin"); } catch {} setAuthError("Неверный токен"); }
+      if (res.status === 401) { setSession("out"); setAuthError("Сессия истекла, войдите снова"); }
       if (!res.ok) throw new Error(data.error || "Ошибка");
       return data;
     },
-    [token],
+    [],
   );
 
   const refresh = useCallback(async () => {
-    if (!token) return;
+    if (session !== "in") return;
     const [s, i, c, l] = await Promise.all([api("/api/admin/stats"), api("/api/items?sort=new"), api("/api/admin/chats"), api("/api/admin/leads")]);
     setStats(s); setItems(i.items); setChats(c.chats); setLeads(l.leads);
-  }, [api, token]);
+  }, [api, session]);
 
   useEffect(() => { refresh().catch(() => {}); }, [refresh]);
 
   const visible = useMemo(() => items.filter((i) => i.title.toLowerCase().includes(q.toLowerCase())), [items, q]);
 
-  if (!token) return <Login error={authError} onLogin={(t) => { try { localStorage.setItem("lingua_admin", t); } catch {} setAuthError(""); setToken(t); }} />;
+  if (session === "loading") return <div className="grid min-h-screen place-items-center"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
+  if (session === "out") return <Login error={authError} onLogin={login} />;
 
   async function remove(id: string) {
     setConfirmId(null);
@@ -82,7 +94,7 @@ export default function AdminPage() {
           <div className="flex items-center gap-2">
             <Link href="/" className="hidden h-9 items-center gap-1.5 rounded-xl border px-3 text-sm text-muted-foreground hover:text-foreground sm:inline-flex"><ArrowLeft className="h-4 w-4" />На сайт</Link>
             <ThemeToggle />
-            <button onClick={() => { setToken(null); try { localStorage.removeItem("lingua_admin"); } catch {} }} className="grid h-9 w-9 place-items-center rounded-xl border text-muted-foreground hover:text-foreground" aria-label="Выйти"><LogOut className="h-4 w-4" /></button>
+            <button onClick={logout} className="grid h-9 w-9 place-items-center rounded-xl border text-muted-foreground hover:text-foreground" aria-label="Выйти"><LogOut className="h-4 w-4" /></button>
           </div>
         </div>
       </header>
@@ -102,6 +114,11 @@ export default function AdminPage() {
             foot={stats ? `★ ${stats.avgRating} · ${formatNum(stats.reviews)} отзывов` : ""} />
           <Kpi icon={Inbox} label="Заявки" value={stats?.leads ?? "—"} foot={stats ? (stats.newLeads ? `${stats.newLeads} новых — ждут ответа` : "новых нет") : ""} highlight={!!stats?.newLeads} />
           <Kpi icon={MessageSquare} label="Запросов к ИИ" value={stats?.chats ?? "—"} foot="поиск, агент, поддержка" />
+          {stats?.persistent === false && (
+            <div role="alert" className="col-span-full rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-700 dark:text-amber-300">
+              ⚠️ База данных не подключена: на этом хостинге заявки и изменения пропадут при перезапуске сервера. Задайте SUPABASE_URL и SUPABASE_SERVICE_ROLE_KEY.
+            </div>
+          )}
           <Kpi icon={Bot} label="ИИ-движок" value={stats?.aiEngine === "openai" ? "OpenAI" : "Local"} foot={`${stats?.aiEngine === "openai" ? "gpt-4o-mini" : "встроенный подбор"} · база: ${stats?.storage === "supabase" ? "Supabase" : "JSON-файл"}`} />
         </div>
 
@@ -279,20 +296,21 @@ function Kpi({ icon: Icon, label, value, foot, highlight }: { icon: React.Elemen
   );
 }
 
-function Login({ onLogin, error }: { onLogin: (t: string) => void; error: string }) {
+function Login({ onLogin, error }: { onLogin: (password: string) => Promise<void>; error: string }) {
   const [t, setT] = useState("");
+  const [busy, setBusy] = useState(false);
   return (
     <div className="relative grid min-h-screen place-items-center overflow-hidden px-4">
       <div className="mesh-bg absolute inset-0" />
       <div className="grid-bg absolute inset-0" />
-      <form onSubmit={(e) => { e.preventDefault(); if (t) onLogin(t); }} className="glass relative w-full max-w-sm rounded-3xl p-8">
+      <form onSubmit={async (e) => { e.preventDefault(); if (!t || busy) return; setBusy(true); await onLogin(t); setBusy(false); }} className="glass relative w-full max-w-sm rounded-3xl p-8">
         <div className="mb-6 flex justify-center"><Logo /></div>
         <div className="mx-auto mb-4 grid h-12 w-12 place-items-center rounded-2xl bg-primary/10 text-primary"><Lock className="h-5 w-5" /></div>
         <h1 className="mb-1 text-center text-lg font-semibold">Вход в кабинет</h1>
-        <p className="mb-6 text-center text-sm text-muted-foreground">Введите ADMIN_TOKEN (по умолчанию <code className="rounded bg-muted px-1">admin</code>)</p>
-        <input type="password" value={t} onChange={(e) => setT(e.target.value)} placeholder="Токен" className={cn(field, "mb-3 h-11")} autoFocus />
+        <p className="mb-6 text-center text-sm text-muted-foreground">{process.env.NEXT_PUBLIC_DEMO === "1" ? <>Демо-версия: пароль <code className="rounded bg-muted px-1">admin</code></> : "Только для администратора сайта"}</p>
+        <input type="password" value={t} onChange={(e) => setT(e.target.value)} placeholder="Пароль" aria-label="Пароль" autoComplete="current-password" className={cn(field, "mb-3 h-11")} autoFocus />
         {error && <p className="mb-3 text-center text-sm text-red-500">{error}</p>}
-        <Button type="submit" variant="gradient" size="lg" className="w-full">Войти</Button>
+        <Button type="submit" variant="gradient" size="lg" className="w-full" disabled={busy}>{busy ? <Loader2 className="h-4 w-4 animate-spin" /> : "Войти"}</Button>
         <Link href="/" className="mt-4 block text-center text-sm text-muted-foreground hover:text-foreground">← Вернуться на сайт</Link>
       </form>
     </div>

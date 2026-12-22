@@ -89,6 +89,8 @@ export const db = {
       avgRating: Math.round((all.reduce((s, i) => s + Number(i.rating), 0) / (all.length || 1)) * 100) / 100,
       reviews: all.reduce((s, i) => s + i.reviews_count, 0),
       storage: store.kind,
+      // On serverless hosts (Vercel) the JSON file lives in memory only and is lost on cold starts.
+      persistent: store.kind === "supabase" || !process.env.VERCEL,
     };
   },
 };

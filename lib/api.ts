@@ -1,6 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import type { z } from "zod";
+import { SESSION_COOKIE, readCookie, verifySession } from "./auth";
 
 export const json = (data: unknown, init?: number | ResponseInit) =>
   NextResponse.json(data, typeof init === "number" ? { status: init } : init);
@@ -19,9 +20,9 @@ export async function parseBody<S extends z.ZodTypeAny>(req: Request, schema: S)
   return { data: r.data };
 }
 
+/** True when the request carries a valid admin session cookie (see lib/auth.ts). */
 export function isAdmin(req: Request) {
-  const token = process.env.ADMIN_TOKEN || "admin";
-  return req.headers.get("x-admin-token") === token;
+  return verifySession(readCookie(req, SESSION_COOKIE));
 }
 
 // Simple in-memory token bucket per IP for AI endpoints.

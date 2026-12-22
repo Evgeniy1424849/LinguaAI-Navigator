@@ -6,7 +6,7 @@
 
 ```bash
 npm install
-cp .env.example .env.local   # опционально: OPENAI_API_KEY, ADMIN_TOKEN
+cp .env.example .env.local   # опционально: OPENAI_API_KEY, ADMIN_PASSWORD
 npm run dev                  # http://localhost:3000
 ```
 
@@ -41,7 +41,29 @@ npm run dev                  # http://localhost:3000
 
 Контакты поддержки (`NEXT_PUBLIC_SUPPORT_EMAIL`, `NEXT_PUBLIC_SUPPORT_TELEGRAM`, `NEXT_PUBLIC_SUPPORT_WHATSAPP`) и название компании (`NEXT_PUBLIC_COMPANY_NAME`) показываются в виджете, центре помощи и подвале; пустые каналы скрываются. Тексты политики и соглашения — шаблоны: перед запуском их должен проверить юрист.
 
-Все перечислены в `.env.example`: `NEXT_PUBLIC_SITE_URL` (для SEO), `OPENAI_API_KEY`, `ADMIN_TOKEN`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`. Все необязательные.
+Все перечислены в `.env.example`: `NEXT_PUBLIC_SITE_URL` (для SEO), `OPENAI_API_KEY`, `ADMIN_PASSWORD`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`. Все необязательные.
+
+## Публикация на Vercel
+
+1. **База данных.** Создайте проект в Supabase и выполните `supabase/schema.sql` в SQL Editor (или через миграцию). Каталог заполнится автоматически при первом запросе.
+2. **Vercel.** vercel.com/new → Import этого репозитория → Framework: Next.js (определится сам).
+3. **Environment Variables** в Vercel (Settings → Environment Variables):
+
+| Переменная | Обязательна | Где взять |
+|---|---|---|
+| `ADMIN_PASSWORD` | да | придумайте длинный пароль (без него `/admin` закрыт) |
+| `SUPABASE_URL` | да | Supabase → Project Settings → API → Project URL |
+| `SUPABASE_SERVICE_ROLE_KEY` | да | Supabase → Project Settings → API Keys → secret key (`sb_secret_…`) или legacy `service_role` |
+| `NEXT_PUBLIC_SITE_URL` | да | адрес сайта, например `https://linguaai.vercel.app` (для sitemap и превью) |
+| `OPENAI_API_KEY` | нет | platform.openai.com → API keys (без него работает встроенный ИИ) |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | нет | уведомления о заявках в Telegram |
+| `NEXT_PUBLIC_SUPPORT_*`, `NEXT_PUBLIC_COMPANY_NAME` | нет | контакты поддержки и название компании |
+
+4. **Deploy.** После публикации откройте `/api/health`: должно быть `"storage":"supabase"`, `"persistent":true`, `"admin":"configured"`.
+
+Без Supabase сайт откроется, но на Vercel заявки будут храниться только в памяти и пропадут при перезапуске — кабинет покажет предупреждение.
+
+Вход в кабинет: пароль проверяется на сервере, сессия — httpOnly-cookie на 7 дней, не больше 5 попыток входа в минуту с одного IP. Смена `ADMIN_PASSWORD` завершает все сессии.
 
 ## Демо без сервера
 `npm run build:demo` собирает статическую версию в `demo-dist/` (API и ИИ работают в браузере).
@@ -54,7 +76,7 @@ npm run dev                  # http://localhost:3000
   - Пустой каталог в обоих случаях автоматически заполняется 24 демо-карточками.
 - **Заявки**: `POST /api/leads` — валидация, лимит 5/мин, скрытое поле-ловушка для ботов, уведомление в Telegram (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`).
 - **Валидация** — zod (`lib/schemas.ts`), единый формат ошибок `{ error, details }`.
-- **Защита** — запись только с заголовком `x-admin-token` (`ADMIN_TOKEN`, по умолчанию `admin`); rate-limit 20 запросов/мин на IP для ИИ-эндпоинтов.
+- **Защита** — запись только с заголовком `x-admin-token` (`ADMIN_PASSWORD`, по умолчанию `admin`); rate-limit 20 запросов/мин на IP для ИИ-эндпоинтов.
 
 ### API
 

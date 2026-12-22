@@ -10,6 +10,7 @@ import { uniqueSlug } from "@/lib/slug";
 const items: Item[] = buildSeed();
 const chats: AiChatLog[] = [];
 const leads: Lead[] = [];
+let demoAdmin = false;
 const uid = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
 const reply = (data: unknown, status = 200) =>
   new Promise<Response>((r) => setTimeout(() => r(new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json" } })), 350));
@@ -40,6 +41,14 @@ export function installMockApi() {
       return reply({ answer, items: ids.map((id) => items.find((i) => i.id === id)), engine: "local" });
     }
     if (p === "/api/ai/summary") return reply({ ...localSummary(body.description, body.tags || []), engine: "local" });
+    if (p === "/api/admin/session") {
+      if (method === "POST") {
+        if (body.password !== "admin") return reply({ error: "Неверный пароль (в демо: admin)" }, 401);
+        demoAdmin = true;
+      }
+      if (method === "DELETE") demoAdmin = false;
+      return reply({ admin: demoAdmin, configured: true });
+    }
     if (p === "/api/admin/stats") {
       const byLang: Record<string, number> = Object.fromEntries(LANGUAGES.map((l) => [l, 0]));
       items.forEach((i) => byLang[i.language]++);
