@@ -1,4 +1,5 @@
 "use client";
+import { ExampleBadge } from "@/components/example-badge";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Bot, CheckCircle2, FileText, GitCompareArrows, Headset, LifeBuoy, Loader2, MessageCircle, MousePointerClick, Search, Send, Sparkles, UserRound, X } from "lucide-react";
@@ -156,6 +157,7 @@ export function Assistant({ onOpen }: { onOpen: (i: Item) => void }) {
                         <button key={it.id} onClick={() => onOpen(it)} className="flex w-full items-center gap-3 rounded-xl border bg-card p-2.5 text-left transition hover:border-primary/50 hover:shadow">
                           <Flag lang={it.language} className="text-xl" />
                           <span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold">{it.title}</span><span className="text-[11px] text-muted-foreground">{formatKZT(it.price)} · ★ {it.rating}</span></span>
+                          <ExampleBadge item={it} />
                           <span className="text-xs font-medium text-primary">Открыть →</span>
                         </button>
                       ))}

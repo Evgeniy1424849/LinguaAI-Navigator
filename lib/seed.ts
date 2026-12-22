@@ -1,3 +1,4 @@
+import { EXAMPLE_ID_PREFIX } from "./example";
 import type { Item } from "./types";
 import { uniqueSlug } from "./slug";
 import { LANGUAGE_INFO, type Language } from "./languages";
@@ -291,7 +292,7 @@ export function buildSeed(): Item[] {
       ...s,
       slug,
       // deterministic UUIDs so the same seed works in Postgres (uuid column) and JSON
-      id: `00000000-0000-4000-8000-${String(i + 1).padStart(12, "0")}`,
+      id: `${EXAMPLE_ID_PREFIX}${String(i + 1).padStart(12, "0")}`,
       created_at: new Date(base + i * 36e5 * 31).toISOString(),
     };
   });

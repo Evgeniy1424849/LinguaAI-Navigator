@@ -1,3 +1,4 @@
+import { isExample } from "@/lib/example";
 import { db } from "@/lib/db";
 import { ogImage, OG_SIZE } from "@/lib/og";
 import { CATEGORY_LABEL, LANGUAGE_META, PRICE_UNIT_LABEL } from "@/lib/types";
@@ -14,6 +15,6 @@ export default async function Image({ params }: { params: { slug: string } }) {
     lang: item.language,
     eyebrow: `${LANGUAGE_META[item.language].label} · ${CATEGORY_LABEL[item.category]}`,
     title: item.title,
-    subtitle: `Рейтинг ${item.rating} · ${item.reviews_count} отзывов · ${formatKZT(item.price)} ${PRICE_UNIT_LABEL[item.price_unit]}`,
+    subtitle: `${isExample(item) ? "Пример карточки" : `Рейтинг ${item.rating} · ${item.reviews_count} отзывов`} · ${formatKZT(item.price)} ${PRICE_UNIT_LABEL[item.price_unit]}`,
   });
 }

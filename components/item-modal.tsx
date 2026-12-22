@@ -5,6 +5,7 @@ import { EnrollButton } from "./lead-form";
 const IS_DEMO = process.env.NEXT_PUBLIC_DEMO === "1";
 import { Modal } from "./ui/modal";
 import { Flag } from "./flag";
+import { ExampleNotice } from "./example-badge";
 import { Badge } from "./ui/badge";
 import { CATEGORY_LABEL, GOAL_LABEL, LANGUAGE_META, LEVEL_LABEL, PRICE_UNIT_LABEL, type Item } from "@/lib/types";
 import { formatKZT } from "@/lib/utils";
@@ -23,6 +24,7 @@ export function ItemModal({ item, onClose }: { item: Item | null; onClose: () =>
             <h2 className="font-display text-xl font-semibold sm:text-2xl">{item.title}</h2>
           </div>
         </div>
+        <ExampleNotice item={item} className="mb-5" />
         <div className="mb-5 grid grid-cols-3 gap-2 text-center">
           {[
             ["Цена", <>{formatKZT(item.price)}<span className="block text-[11px] font-normal text-muted-foreground">{PRICE_UNIT_LABEL[item.price_unit]}</span></>],

@@ -2,6 +2,8 @@
 import dynamic from "next/dynamic";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
+import { ExampleBadge } from "@/components/example-badge";
+import { isExample } from "@/lib/example";
 import { Globe, Loader2, Sparkles, Star } from "lucide-react";
 import { Flag } from "./flag";
 import { ItemCard } from "./item-card";
@@ -41,14 +43,14 @@ export function Hero({ items, lang, setLang, onOpen }: { items: Item[]; lang: La
   const [result, setResult] = useState<SearchResult | null>(null);
   const [scope, setScope] = useState<SearchScope>("all");
   const [picker, setPicker] = useState(false);
-  const reviews = items.reduce((n, i) => n + i.reviews_count, 0);
+  const reviews = items.filter((i) => !isExample(i)).reduce((n, i) => n + i.reviews_count, 0);
 
   // Best-rated tutor per language → shown as a hover card on each 3D planet.
   const spotlight = Object.fromEntries(
     LANGUAGES.map((l) => {
       const pool = items.filter((i) => i.language === l);
       const best = [...pool].sort((a, b) => Number(b.category === "tutor") - Number(a.category === "tutor") || b.rating - a.rating)[0];
-      return [l, best ? { name: best.title.split(" — ")[0], tag: best.tags[0], price: formatKZT(best.price), rating: best.rating } : null];
+      return [l, best ? { name: best.title.split(" — ")[0], tag: isExample(best) ? "пример" : best.tags[0], price: formatKZT(best.price), rating: best.rating } : null];
     }),
   ) as Record<Language, { name: string; tag: string; price: string; rating: number } | null>;
   const preview = [...items].sort((a, b) => b.rating * Math.log(b.reviews_count + 1) - a.rating * Math.log(a.reviews_count + 1))[0];
@@ -126,7 +128,7 @@ export function Hero({ items, lang, setLang, onOpen }: { items: Item[]; lang: La
           {error && <p className="mt-3 text-sm text-red-500">{error}</p>}
 
           <div className="mt-8 grid grid-cols-3 gap-4 text-xs sm:flex sm:gap-8 sm:text-sm">
-            {[[String(LANGUAGES.length), "языков"], [`${items.length}+`, "проверенных вариантов"], [`${formatNum(Math.floor(reviews / 100) * 100)}+`, "отзывов учтено"]].map(([n, l]) => (
+            {[[String(LANGUAGES.length), "языков"], [String(items.length), "карточек в каталоге"], reviews ? [formatNum(reviews), "отзывов учтено"] : ["0 ₸", "за подбор"]].map(([n, l]) => (
               <div key={l}><div className="font-display text-xl font-semibold sm:text-2xl">{n}</div><div className="text-muted-foreground">{l}</div></div>
             ))}
           </div>
@@ -146,7 +148,7 @@ export function Hero({ items, lang, setLang, onOpen }: { items: Item[]; lang: La
                 <span className="flex items-center gap-1.5 whitespace-nowrap text-primary"><Sparkles className="h-3.5 w-3.5" />Пример выдачи ИИ</span>
                 <span className="whitespace-nowrap rounded-full bg-emerald-500/15 px-2 py-0.5 text-emerald-600 dark:text-emerald-400">98% совпадение</span>
               </div>
-              <div className="mb-1 flex items-center gap-2 text-sm font-semibold"><Flag lang={preview.language} />{preview.title}</div>
+              <div className="mb-1 flex items-center gap-2 text-sm font-semibold"><Flag lang={preview.language} />{preview.title}<ExampleBadge item={preview} /></div>
               <div className="mb-2 flex items-center gap-2 text-xs text-muted-foreground">
                 <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />{preview.rating} · {formatKZT(preview.price)}
               </div>

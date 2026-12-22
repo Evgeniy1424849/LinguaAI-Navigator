@@ -1,5 +1,6 @@
 "use client";
 
+import { ExampleBadge } from "@/components/example-badge";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
@@ -165,7 +166,7 @@ export default function AdminPage() {
                 <tbody>
                   {visible.map((i) => (
                     <tr key={i.id} className="border-b last:border-0 hover:bg-muted/30">
-                      <td className="p-3 pl-5"><div className="flex items-center gap-3"><Flag lang={i.language} className="text-xl" /><span className="font-medium">{i.title}</span></div></td>
+                      <td className="p-3 pl-5"><div className="flex items-center gap-3"><Flag lang={i.language} className="text-xl" /><span className="font-medium">{i.title}</span><ExampleBadge item={i} /></div></td>
                       <td className="p-3 text-muted-foreground">{CATEGORY_LABEL[i.category]}</td>
                       <td className="p-3"><span className="rounded-md bg-muted px-2 py-0.5 text-xs">{i.level}</span></td>
                       <td className="p-3 tabular-nums">{formatKZT(i.price)}</td>

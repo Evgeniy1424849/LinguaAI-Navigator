@@ -1,4 +1,5 @@
 "use client";
+import { ExampleBadge } from "@/components/example-badge";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowUpRight, GitCompareArrows, Heart, Star, Trash2, X } from "lucide-react";
 import { Modal } from "./ui/modal";
@@ -75,7 +76,7 @@ export function SavedLayer({ items: initial, onOpen }: { items?: Item[]; onOpen:
                 <Flag lang={i.language} className="text-2xl" />
                 <button onClick={() => { setFavOpen(false); onOpen(i); }} className="min-w-0 flex-1 text-left">
                   <span className="block truncate text-sm font-semibold hover:text-primary">{i.title}</span>
-                  <span className="text-xs text-muted-foreground">{CATEGORY_LABEL[i.category]} · {formatKZT(i.price)} {PRICE_UNIT_LABEL[i.price_unit]} · ★ {i.rating}</span>
+                  <ExampleBadge item={i} className="mr-1.5" /><span className="text-xs text-muted-foreground">{CATEGORY_LABEL[i.category]} · {formatKZT(i.price)} {PRICE_UNIT_LABEL[i.price_unit]} · ★ {i.rating}</span>
                 </button>
                 <button onClick={() => cmp.toggle(i.id)} title="Сравнить" aria-label="Сравнить"
                   className={cn("grid h-8 w-8 place-items-center rounded-lg border", cmp.has(i.id) ? "border-primary/50 text-primary" : "text-muted-foreground hover:text-primary")}>
@@ -123,6 +124,7 @@ function CompareTable({ items, onOpen, onRemove }: { items: Item[]; onOpen: (i: 
                   <button onClick={() => onRemove(i.id)} aria-label="Убрать из сравнения" className="absolute right-2 top-2 text-muted-foreground hover:text-foreground"><X className="h-3.5 w-3.5" /></button>
                   <div className="mb-1 flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-muted-foreground"><Flag lang={i.language} />{LANGUAGE_META[i.language].label}</div>
                   <button onClick={() => onOpen(i)} className="pr-4 text-left text-sm font-semibold leading-snug hover:text-primary">{i.title}</button>
+                  <div><ExampleBadge item={i} className="mt-1.5" /></div>
                 </div>
               </th>
             ))}

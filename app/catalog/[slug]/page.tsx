@@ -13,6 +13,8 @@ import { Assistant } from "@/components/assistant-standalone";
 import {
   CATEGORY_LABEL, GOAL_LABEL, LANGUAGE_META, LANGUAGE_SLUG, LEVEL_LABEL, PRICE_UNIT_LABEL, SITE_NAME, siteUrl,
 } from "@/lib/types";
+import { ExampleNotice } from "@/components/example-badge";
+import { isExample } from "@/lib/example";
 import { formatKZT } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
@@ -23,12 +25,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!item) return { title: "Не найдено" };
   const lang = LANGUAGE_META[item.language];
   const title = `${item.title} — ${CATEGORY_LABEL[item.category].toLowerCase()}, ${lang.label.toLowerCase()} язык`;
-  const description = `${item.description.slice(0, 140)}… Рейтинг ${item.rating}, ${item.reviews_count} отзывов. От ${formatKZT(item.price)} ${PRICE_UNIT_LABEL[item.price_unit]}.`;
+  const description = `${isExample(item) ? "Пример карточки. " : ""}${item.description.slice(0, 140)}…${isExample(item) ? "" : ` Рейтинг ${item.rating}, ${item.reviews_count} отзывов.`} От ${formatKZT(item.price)} ${PRICE_UNIT_LABEL[item.price_unit]}.`;
   return {
     title,
     description,
     alternates: { canonical: `/catalog/${item.slug}` },
     openGraph: { title, description, type: "article", url: `/catalog/${item.slug}` },
+    ...(isExample(item) && { robots: { index: false, follow: true } }),
     twitter: { card: "summary_large_image", title, description },
   };
 }
@@ -48,7 +51,8 @@ export default async function ItemPage({ params }: Props) {
     inLanguage: item.language,
     url: `${siteUrl()}/catalog/${item.slug}`,
     provider: { "@type": "Organization", name: item.title.split(" — ")[0] },
-    aggregateRating: { "@type": "AggregateRating", ratingValue: item.rating, reviewCount: item.reviews_count, bestRating: 5 },
+    // Never give search engines ratings of made-up listings.
+    ...(!isExample(item) && item.reviews_count > 0 && { aggregateRating: { "@type": "AggregateRating", ratingValue: item.rating, reviewCount: item.reviews_count, bestRating: 5 } }),
     offers: { "@type": "Offer", price: item.price, priceCurrency: "KZT", category: CATEGORY_LABEL[item.category] },
     hasCourseInstance: { "@type": "CourseInstance", courseMode: "online" },
   };
@@ -64,7 +68,7 @@ export default async function ItemPage({ params }: Props) {
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([jsonLd, breadcrumbs]).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(isExample(item) ? [breadcrumbs] : [jsonLd, breadcrumbs]).replace(/</g, "\\u003c") }} />
       <SiteHeader lang={item.language} />
       <main className="relative">
         <div className="mesh-bg pointer-events-none absolute inset-x-0 top-0 h-[28rem]" />
@@ -90,6 +94,7 @@ export default async function ItemPage({ params }: Props) {
                 <span className="text-muted-foreground">Онлайн</span>
               </div>
 
+              <ExampleNotice item={item} className="mb-6" />
               <section className="glass mb-6 rounded-2xl p-6">
                 <h2 className="mb-3 text-lg font-semibold">О {item.category === "tutor" ? "преподавателе" : "программе"}</h2>
                 <p className="leading-relaxed text-muted-foreground">{item.description}</p>

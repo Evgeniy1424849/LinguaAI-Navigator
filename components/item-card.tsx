@@ -4,6 +4,7 @@ import { Tilt } from "./tilt";
 import { Flag } from "./flag";
 import { EnrollButton } from "./lead-form";
 import { SaveButtons } from "./save-buttons";
+import { ExampleBadge } from "@/components/example-badge";
 import { Badge } from "./ui/badge";
 import { CATEGORY_LABEL, LANGUAGE_META, PRICE_UNIT_LABEL, type Item } from "@/lib/types";
 import { cn, formatKZT } from "@/lib/utils";
@@ -29,6 +30,7 @@ export function ItemCard({ item, onOpen, reason, rank, compact }: { item: Item; 
             )}
           </div>
 
+          <ExampleBadge item={item} className="mb-1.5 self-start" />
           <h3 className="mb-1 text-base font-semibold leading-snug">{item.title}</h3>
           <div className="mb-3 text-lg font-bold">
             {formatKZT(item.price)} <span className="text-xs font-normal text-muted-foreground">{PRICE_UNIT_LABEL[item.price_unit]}</span>
