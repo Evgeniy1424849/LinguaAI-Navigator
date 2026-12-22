@@ -95,7 +95,7 @@ export function Assistant({ onOpen }: { onOpen: (i: Item) => void }) {
   return (
     <>
       <button onClick={() => setOpen((o) => !o)} aria-label={open ? "Закрыть помощника" : "ИИ-агент и поддержка"} aria-expanded={open}
-        className={cn("group fixed bottom-5 right-5 z-50 grid h-14 w-14 place-items-center rounded-2xl text-white shadow-2xl shadow-primary/40 transition hover:scale-105",
+        className={cn("fab-safe group fixed right-5 z-50 grid h-14 w-14 place-items-center rounded-2xl text-white shadow-2xl shadow-primary/40 transition hover:scale-105",
           "bg-[linear-gradient(135deg,hsl(var(--primary)),hsl(var(--accent)))]")}>
         {open ? <X className="h-6 w-6" /> : <MessageCircle className="h-6 w-6" />}
         {!open && <span className="absolute -right-1 -top-1 h-3.5 w-3.5 rounded-full border-2 border-background bg-emerald-500" />}

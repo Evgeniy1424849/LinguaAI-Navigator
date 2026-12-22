@@ -70,14 +70,14 @@ export function Header({ lang, setLang }: { lang: Language | null; setLang: (l: 
         </nav>
         <LanguagePicker open={picker} onClose={() => setPicker(false)} value={lang} onChange={setLang} />
         <div className="flex items-center gap-2">
-          <button onClick={openSupport} title="Поддержка" aria-label="Поддержка"
+          <button onClick={openSupport} title="Помощь и поддержка" aria-label="Помощь и поддержка"
             className="inline-flex h-9 items-center gap-1.5 rounded-xl border bg-card/60 px-2.5 text-sm font-medium text-muted-foreground backdrop-blur transition hover:text-primary">
-            <LifeBuoy className="h-4 w-4" /><span className="hidden xl:inline">Поддержка</span>
+            <LifeBuoy className="h-4 w-4" /><span className="sm:hidden">Помощь</span><span className="hidden xl:inline">Поддержка</span>
           </button>
           <FavoritesButton />
           <ThemeToggle />
           <Link href="/admin"
-            className="group relative inline-flex h-9 items-center gap-2 rounded-xl border border-foreground/25 bg-foreground/[.04] px-3 text-sm font-semibold transition hover:border-primary/70 hover:bg-primary/10 hover:shadow-[0_0_24px_-6px_hsl(var(--primary)/.8)]">
+            className="group relative hidden h-9 items-center gap-2 rounded-xl border border-foreground/25 sm:inline-flex bg-foreground/[.04] px-3 text-sm font-semibold transition hover:border-primary/70 hover:bg-primary/10 hover:shadow-[0_0_24px_-6px_hsl(var(--primary)/.8)]">
             <LayoutDashboard className="h-4 w-4 text-primary" /><span className="hidden sm:inline">Войти / Кабинет</span>
           </Link>
         </div>

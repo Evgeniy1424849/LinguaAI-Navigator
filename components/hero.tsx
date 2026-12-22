@@ -110,13 +110,13 @@ export function Hero({ items, lang, setLang, onOpen }: { items: Item[]; lang: La
               className="h-11 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted-foreground/70"
               aria-label="Запрос к ИИ-навигатору"
             />
-            <button disabled={loading || query.trim().length < 2}
+            <button disabled={loading || query.trim().length < 2} aria-label="Подобрать"
               className="cta-gradient inline-flex h-11 shrink-0 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-white sm:px-5 disabled:cursor-not-allowed disabled:opacity-70">
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
               <span className="hidden sm:inline">Подобрать</span>
             </button>
           </form>
-          <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+          <div className="no-scrollbar fade-right -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
             {EXAMPLES.map((ex) => (
               <button key={ex} onClick={() => search(ex)} className="chip-glass shrink-0 rounded-full px-3 py-1.5 text-xs text-muted-foreground transition hover:text-foreground">
                 {ex}
