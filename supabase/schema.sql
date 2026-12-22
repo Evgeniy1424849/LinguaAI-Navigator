@@ -1,5 +1,5 @@
 -- LinguaAI Navigator — PostgreSQL / Supabase schema
-create extension if not exists "pgcrypto";
+-- gen_random_uuid() is built into PostgreSQL 13+, no extension needed.
 
 create table if not exists public.items (
   id            uuid primary key default gen_random_uuid(),
@@ -57,4 +57,5 @@ alter table public.leads add column if not exists kind text not null default 'en
 alter table public.items    enable row level security;
 alter table public.ai_chats enable row level security;
 alter table public.leads    enable row level security; -- no public policy: only the server (service role) reads leads
+drop policy if exists "items are publicly readable" on public.items;
 create policy "items are publicly readable" on public.items for select using (true);
